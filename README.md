@@ -1,8 +1,8 @@
 # dreamlake-go
 
 A Go client for DreamLake sandboxes. It covers the thirteen operations of the
-`sandbox-pipe-v1` contract and uses only the standard library. Public source is
-available; the first version tag, `v0.1.0`, is pending.
+`sandbox-pipe-v1` contract and uses only the standard library. Version `v0.1.0`
+is available.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -108,15 +108,14 @@ go get github.com/dreamlake-ai/dreamlake-go@77f1269383939771899aca5867c800f4c4dc
 go list -m github.com/dreamlake-ai/dreamlake-go
 ```
 
-The first command resolves that revision to a Go pseudo-version. Once the
-`v0.1.0` tag is published, the versioned command will be:
+The first command resolves that revision to a Go pseudo-version. To install the
+published version:
 
 ```sh
 go get github.com/dreamlake-ai/dreamlake-go@v0.1.0
 ```
 
-The tag is pending; do not treat the versioned command as available yet. For
-local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
+For local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
 
 From the SDK checkout, run the credential-free golden loop:
 
