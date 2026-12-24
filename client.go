@@ -1,5 +1,6 @@
 // Package dreamlake is a Go client for DreamLake sandboxes. It covers the
-// thirteen operations of the sandbox-pipe-v1 contract and nothing else.
+// thirteen sandbox-pipe-v1 operations plus terminal start, write and resize
+// from sandbox-pty-v1.
 //
 // Each method makes one SDK transport call and returns its answer. The SDK
 // has no retry loop and never follows redirects, polls, paginates or cancels

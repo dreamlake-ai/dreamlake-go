@@ -3,6 +3,7 @@ package dreamlake
 import (
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -27,6 +28,8 @@ var (
 	target    = Target{Adapter: "nymph-host", HostID: strings.Repeat("c6e1", 6), EnrollmentID: strings.Repeat("d2b9", 6)}
 	create    = CreateInput{RequestID: "create-1", Target: target, Mode: "host-workspace", Cwd: "/work"}
 	start     = StartInput{RequestID: "start-1", Generation: 1, Argv: []string{"npm", "test"}}
+	write     = TerminalWriteInput{Generation: 1, OperationID: "write-1", DataBase64: "bHMK"}
+	resize    = TerminalResizeInput{Generation: 1, OperationID: "resize-1", Cols: 160, Rows: 50}
 )
 
 func connect(t *testing.T, origin string, borrowed *http.Client) *Sandboxes {
@@ -46,7 +49,7 @@ func serve(t *testing.T, handler http.HandlerFunc) *httptest.Server {
 
 func failure[T any](_ *Response[T], err error) error { return err }
 
-// mutations are the five operations that must never be sent twice.
+// mutations are the seven operations that must never be sent twice.
 var mutations = map[string]func(context.Context, *Sandboxes, *RequestOptions) error{
 	"create": func(ctx context.Context, s *Sandboxes, o *RequestOptions) error {
 		return failure(s.Create(ctx, create, o))
@@ -62,6 +65,12 @@ var mutations = map[string]func(context.Context, *Sandboxes, *RequestOptions) er
 	},
 	"cancel": func(ctx context.Context, s *Sandboxes, o *RequestOptions) error {
 		return failure(s.Processes(boxID).Cancel(ctx, processID, o))
+	},
+	"write terminal": func(ctx context.Context, s *Sandboxes, o *RequestOptions) error {
+		return failure(s.Processes(boxID).WriteTerminal(ctx, processID, write, o))
+	},
+	"resize terminal": func(ctx context.Context, s *Sandboxes, o *RequestOptions) error {
+		return failure(s.Processes(boxID).ResizeTerminal(ctx, processID, resize, o))
 	},
 }
 
@@ -529,6 +538,115 @@ func TestExactRequestBytes(t *testing.T) {
 	}
 }
 
+// Native Go inputs do not pass through UnmarshalJSON, so the methods must check
+// them. Nothing may be sent for a refused one.
+func TestTerminalInputsFromGo(t *testing.T) {
+	var body string
+	requests := 0
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		data, _ := io.ReadAll(r.Body)
+		body = string(data)
+		requests++
+		io.WriteString(w, `{}`)
+	})
+	processes := connect(t, server.URL, server.Client()).Processes(boxID)
+	begin := func(change func(*StartInput)) error {
+		input := start
+		change(&input)
+		return failure(processes.Start(t.Context(), input, nil))
+	}
+	sized := func(cols, rows int) error {
+		return begin(func(in *StartInput) { in.Terminal = &TerminalSize{cols, rows} })
+	}
+	writes := func(change func(*TerminalWriteInput)) error {
+		input := write
+		change(&input)
+		return failure(processes.WriteTerminal(t.Context(), processID, input, nil))
+	}
+	resizes := func(change func(*TerminalResizeInput)) error {
+		input := resize
+		change(&input)
+		return failure(processes.ResizeTerminal(t.Context(), processID, input, nil))
+	}
+	data := func(value string) error {
+		return writes(func(in *TerminalWriteInput) { in.DataBase64 = value })
+	}
+
+	for _, test := range []struct {
+		err   error
+		field string
+	}{
+		{begin(func(in *StartInput) { in.Terminal = new(TerminalSize) }), "terminal.cols"},
+		{sized(-1, 24), "terminal.cols"},
+		{sized(501, 24), "terminal.cols"},
+		{sized(80, 0), "terminal.rows"},
+		{sized(80, 301), "terminal.rows"},
+		{resizes(func(in *TerminalResizeInput) { in.Cols = 501 }), "cols"},
+		{resizes(func(in *TerminalResizeInput) { in.Rows = -1 }), "rows"},
+		{resizes(func(in *TerminalResizeInput) { in.Generation = 0 }), "generation"},
+		{resizes(func(in *TerminalResizeInput) { in.OperationID = "a b" }), "operationId"},
+		{writes(func(in *TerminalWriteInput) { in.Generation = 1 << 53 }), "generation"},
+		{writes(func(in *TerminalWriteInput) { in.Generation = -1 }), "generation"},
+		{writes(func(in *TerminalWriteInput) { in.OperationID = "x\n" }), "operationId"},
+		{writes(func(in *TerminalWriteInput) { in.OperationID = strings.Repeat("x", 129) }), "operationId"},
+		{writes(func(in *TerminalWriteInput) { *in = TerminalWriteInput{} }), "generation"},
+		// encoding/base64 skips CR and LF wherever they are, even if strict.
+		{data("bH\nMK"), "dataBase64"},
+		{data("bH\r\nMK"), "dataBase64"},
+		{data("/w=\n="), "dataBase64"},
+		{data("bHMK\r"), "dataBase64"},
+		{data("\n"), "dataBase64"},
+		{data("bHMK\x00"), "dataBase64"},
+		{data("-w=="), "dataBase64"},
+		{data("\xff\xff=="), "dataBase64"},
+		{data(base64.StdEncoding.EncodeToString(make([]byte, 16_385))), "dataBase64"},
+		{failure(processes.WriteTerminal(t.Context(), "x", write, nil)), "processId"},
+		{failure(processes.ResizeTerminal(t.Context(), "../"+processID, resize, nil)), "processId"},
+		{failure(processes.WriteTerminal(t.Context(), processID, write, &RequestOptions{TransportTimeoutMs: new(int64(0))})), "transportTimeoutMs"},
+	} {
+		wantRefused(t, test.err, test.field)
+	}
+	if requests != 0 {
+		t.Fatalf("%d refused inputs were sent", requests)
+	}
+
+	for want, err := range map[string]func() error{
+		`{"requestId":"start-1","generation":1,"argv":["npm","test"]}`: func() error {
+			return begin(func(*StartInput) {})
+		},
+		`{"requestId":"start-1","generation":1,"argv":["npm","test"],"timeoutSeconds":5,"terminal":{"cols":80,"rows":24}}`: func() error {
+			return begin(func(in *StartInput) { in.TimeoutSeconds, in.Terminal = new(5), &TerminalSize{80, 24} })
+		},
+		`{"generation":1,"operationId":"write-1","dataBase64":"+/8="}`:   func() error { return data("+/8=") },
+		`{"generation":1,"operationId":"resize-1","cols":160,"rows":50}`: func() error { return resizes(func(*TerminalResizeInput) {}) },
+	} {
+		if err := err(); err != nil || body != want {
+			t.Errorf("%v\n got %s\nwant %s", err, body, want)
+		}
+	}
+
+	// The terminal counts toward the input limit, which includes the default
+	// deadline's 21 bytes if none is given.
+	fill := func(last int, seconds *int) error {
+		return begin(func(in *StartInput) {
+			in.Argv, in.TimeoutSeconds, in.Terminal = nil, seconds, &TerminalSize{80, 24}
+			for range 7 {
+				in.Argv = append(in.Argv, strings.Repeat("x", 8000))
+			}
+			in.Argv = append(in.Argv, strings.Repeat("x", last))
+		})
+	}
+	size := len(`,"terminal":{"cols":80,"rows":24}`)
+	if err := fill(3910-size, new(1)); err != nil || len(body) != 60_000 {
+		t.Fatalf("%v, %d bytes", err, len(body))
+	}
+	wantRefused(t, fill(3911-size, new(1)), "input")
+	if err := fill(3908-size, nil); err != nil || len(body) != 60_000-len(`,"timeoutSeconds":600`) {
+		t.Fatalf("%v, %d bytes", err, len(body))
+	}
+	wantRefused(t, fill(3909-size, nil), "input")
+}
+
 func TestInputsFromJSONAreStrict(t *testing.T) {
 	for _, test := range []struct {
 		into  any
@@ -547,6 +665,15 @@ func TestInputsFromJSONAreStrict(t *testing.T) {
 		{new(StartInput), `{"argv":["\ud800"]}`, "Unicode"},
 		{new(StartInput), `{"argv":["\ud83cx"]}`, "Unicode"},
 		{new(StartInput), "{\"argv\":[\"\xff\"]}", "Unicode"},
+		{new(StartInput), `{"terminal":null}`, "terminal"},
+		{new(StartInput), `{"terminal":{"cols":true,"rows":24}}`, "terminal.cols"},
+		{new(StartInput), `{"terminal":{"Cols":80,"rows":24}}`, "Cols"},
+		{new(TerminalSize), `{"cols":80,"rows":24.5}`, "terminal.rows"},
+		{new(TerminalWriteInput), `null`, "terminal write input"},
+		{new(TerminalWriteInput), `{"generation":true}`, "generation"},
+		{new(TerminalWriteInput), `{"chars":"ls"}`, "chars"},
+		{new(TerminalResizeInput), `[]`, "terminal resize input"},
+		{new(TerminalResizeInput), `{"cols":null}`, "cols"},
 		{new(CreateInput), `{"target":null}`, "target"},
 		{new(CreateInput), `{"target":{"hostId":7}}`, "target.hostId"},
 		{new(CreateInput), `{"osSandbox":0}`, "osSandbox"},
@@ -756,5 +883,47 @@ func TestMalformedRedirectIsUnknownWithoutFollow(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "http://") {
 		t.Fatal("raw location retained")
+	}
+}
+
+func TestTerminalFixedErrorsRemainClosedAndSendOnce(t *testing.T) {
+	for _, tc := range []struct {
+		status int
+		code   string
+	}{
+		{409, "sandbox_terminal_operation_conflict"},
+		{409, "sandbox_terminal_operation_limit"},
+		{409, "sandbox_terminal_input_unavailable"},
+		{409, "sandbox_terminal_host_record_missing"},
+		{409, "sandbox_terminal_refused"},
+		{503, "sandbox_terminal_outcome_unknown"},
+		{503, "sandbox_terminal_record_invalid"},
+		{503, "sandbox_terminal_target_unavailable"},
+		{409, "sandbox_process_not_terminal"},
+		{409, "sandbox_process_not_running"},
+		{409, "sandbox_process_changed"},
+		{409, "sandbox_terminal_unrecognized_sentinel"},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			calls := 0
+			server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				body, _ := io.ReadAll(r.Body)
+				if string(body) != `{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}` {
+					t.Errorf("unexpected request body")
+				}
+				w.WriteHeader(tc.status)
+				json.NewEncoder(w).Encode(map[string]string{"error": tc.code})
+			})
+			_, err := connect(t, server.URL, server.Client()).Processes(boxID).WriteTerminal(t.Context(), processID, write, nil)
+			var got *HTTPError
+			want := tc.code
+			if strings.HasSuffix(want, "unrecognized_sentinel") {
+				want = "request_failed"
+			}
+			if !errors.As(err, &got) || got.Status != tc.status || got.Code != want || calls != 1 {
+				t.Fatalf("got %v, calls %d, want %d %s", err, calls, tc.status, want)
+			}
+		})
 	}
 }

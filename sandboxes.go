@@ -3,6 +3,7 @@ package dreamlake
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"maps"
 	"math"
@@ -24,6 +25,9 @@ const (
 	maxInputBytes         = 60_000
 	defaultProcessSeconds = 600
 	maxProcessSeconds     = 1800
+	maxTerminalCols       = 500
+	maxTerminalRows       = 300
+	maxTerminalInputBytes = 16_384 // decoded bytes in one terminal write
 	maxPageSize           = 100
 	maxCursorUnits        = 256 // UTF-16 code units
 	maxLogWaitMs          = 10_000
@@ -83,6 +87,14 @@ type Sandbox struct {
 	DeletedAt       *string      `json:"deletedAt"`
 }
 
+// ProcessTerminal describes the terminal a process was started on. A resize
+// does not change it: the current size is not recorded.
+type ProcessTerminal struct {
+	Mode        string `json:"mode"` // "pty"
+	InitialCols int64  `json:"initialCols"`
+	InitialRows int64  `json:"initialRows"`
+}
+
 // Process is the recorded state of one process.
 type Process struct {
 	ID             string       `json:"id"`
@@ -93,6 +105,9 @@ type Process struct {
 	ExitCode       *int64       `json:"exitCode"`
 	Signal         *int64       `json:"signal"`
 	TimeoutSeconds int64        `json:"timeoutSeconds"`
+	// Terminal is nil for a process on pipes, and also if the server sent no
+	// such field. Response.JSON keeps the difference between null and absent.
+	Terminal *ProcessTerminal `json:"terminal,omitempty"`
 	// LeaderTerminationConfirmed is about the started process, never its children.
 	LeaderTerminationConfirmed bool    `json:"leaderTerminationConfirmed"`
 	DescendantsMayRemain       bool    `json:"descendantsMayRemain"`
@@ -102,9 +117,11 @@ type Process struct {
 }
 
 // LogChunk is one piece of output. Data is its own base64 value: decode each
-// chunk, then join the bytes per stream.
+// chunk, then join the bytes per stream. A process on a terminal has only "pty",
+// where its output is already merged; the bytes need not be valid UTF-8, and a
+// character or escape sequence can be split between chunks.
 type LogChunk struct {
-	Stream string `json:"stream"` // "stdout" or "stderr"
+	Stream string `json:"stream"` // "stdout", "stderr" or "pty"
 	Data   string `json:"data"`
 }
 
@@ -119,6 +136,14 @@ type LogOutput struct {
 	NextCursor string     `json:"nextCursor"`
 	HasMore    bool       `json:"hasMore"`
 	Truncated  bool       `json:"truncated"`
+}
+
+// TerminalOperation is the host's answer to one terminal write or resize.
+type TerminalOperation struct {
+	ID string `json:"id"` // the caller's OperationID
+	// Status is "accepted" once the host admitted the operation. That does not
+	// mean that the program read the input or reacted to the size.
+	Status string `json:"status"`
 }
 
 // UnresolvedProcess is a process that a stop did not confirm as ended.
@@ -210,6 +235,11 @@ type (
 		Process Process   `json:"process"`
 		Output  LogOutput `json:"output"`
 	}
+	// TerminalResult is the reply of WriteTerminal and ResizeTerminal.
+	TerminalResult struct {
+		Process   Process           `json:"process"`
+		Operation TerminalOperation `json:"operation"`
+	}
 	// WaitResult is the reply of Wait. TimedOut is about the wait, not the process.
 	WaitResult struct {
 		Process  Process `json:"process"`
@@ -243,6 +273,33 @@ type (
 		Env  map[string]string
 		// TimeoutSeconds is the process's own deadline on the host.
 		TimeoutSeconds *int
+		// Terminal runs the process on a terminal of this initial size. Without
+		// it the process runs on pipes.
+		Terminal *TerminalSize
+	}
+	// TerminalSize is a size in character cells.
+	TerminalSize struct {
+		Cols int // 1 to 500
+		Rows int // 1 to 300
+	}
+	// TerminalWriteInput is input for a process started with a terminal.
+	TerminalWriteInput struct {
+		Generation int64
+		// OperationID is stable and caller-owned, with the form of a RequestID.
+		// Writes and resizes of a process share these IDs. The same ID with other
+		// content is a conflict; a new ID can apply the input twice.
+		OperationID string
+		// DataBase64 is 1 to 16384 raw bytes in canonical padded standard base64,
+		// as base64.StdEncoding.EncodeToString writes it. There is no end of
+		// input operation: 0x04 is a program-dependent control byte, not an EOF guarantee.
+		DataBase64 string
+	}
+	// TerminalResizeInput is a new current size for a process's terminal.
+	TerminalResizeInput struct {
+		Generation  int64
+		OperationID string // see TerminalWriteInput
+		Cols        int    // 1 to 500
+		Rows        int    // 1 to 300
 	}
 	// ListQuery selects a page of sandboxes.
 	ListQuery struct {
@@ -488,6 +545,36 @@ func (p *Processes) Cancel(ctx context.Context, processID string, options *Reque
 	return call[ProcessResult](ctx, p.client, "POST", path+"/cancel", err, options)
 }
 
+// WriteTerminal sends raw bytes to a process started with a Terminal. An
+// accepted operation was admitted by the host, not necessarily read by the
+// program. After an unknown outcome nothing is sent again or cancelled; only
+// the same input with the same OperationID refers to the same operation.
+func (p *Processes) WriteTerminal(ctx context.Context, processID string, input TerminalWriteInput, options *RequestOptions) (*Response[TerminalResult], error) {
+	return p.terminal(ctx, processID, "write", input.body, options)
+}
+
+// ResizeTerminal changes the current terminal size. The process record keeps
+// its initial size. Outcomes and operation IDs are as for WriteTerminal.
+func (p *Processes) ResizeTerminal(ctx context.Context, processID string, input TerminalResizeInput, options *RequestOptions) (*Response[TerminalResult], error) {
+	return p.terminal(ctx, processID, "resize", input.body, options)
+}
+
+func (p *Processes) terminal(ctx context.Context, processID, action string, encode func() ([]byte, error), options *RequestOptions) (*Response[TerminalResult], error) {
+	path, err := p.at(processID)
+	if err != nil {
+		return nil, err
+	}
+	body, err := encode()
+	if err != nil {
+		return nil, err
+	}
+	timeout, err := options.timeout(0)
+	if err != nil {
+		return nil, err
+	}
+	return send[TerminalResult](ctx, p.client, request{method: "POST", path: path + "/terminal/" + action, body: body, timeoutMs: timeout})
+}
+
 // call sends a request that has neither a query nor a body. err is the result
 // of building path.
 func call[T any](ctx context.Context, c *Client, method, path string, err error, options *RequestOptions) (*Response[T], error) {
@@ -561,9 +648,9 @@ func checkObjectID(value, label string) error {
 	return nil
 }
 
-func checkRequestID(value string) error {
+func checkRequestID(value, label string) error {
 	if !requestID.MatchString(value) {
-		return refuse("requestId must be 1-128 letters, digits, '.', '_', ':' or '-', starting with a letter or digit")
+		return refuse("%s must be 1-128 letters, digits, '.', '_', ':' or '-', starting with a letter or digit", label)
 	}
 	return nil
 }
@@ -587,6 +674,30 @@ func checkText(value, label string, maxBytes int) error {
 	return nil
 }
 
+// checkSize checks a terminal size. prefix is "terminal." for a nested one.
+func checkSize(cols, rows int, prefix string) error {
+	if err := checkRange(prefix+"cols", int64(cols), 1, maxTerminalCols); err != nil {
+		return err
+	}
+	return checkRange(prefix+"rows", int64(rows), 1, maxTerminalRows)
+}
+
+func appendSize(b []byte, cols, rows int) []byte {
+	b = strconv.AppendInt(append(b, `"cols":`...), int64(cols), 10)
+	return strconv.AppendInt(append(b, `,"rows":`...), int64(rows), 10)
+}
+
+func checkTerminalData(value string) error {
+	encoding := base64.StdEncoding.Strict()
+	// The length bounds the work. Even a strict decoder skips line breaks.
+	if value != "" && len(value) <= encoding.EncodedLen(maxTerminalInputBytes) && !strings.ContainsAny(value, "\r\n") {
+		if data, err := encoding.DecodeString(value); err == nil && len(data) <= maxTerminalInputBytes {
+			return nil
+		}
+	}
+	return refuse("dataBase64 must be 1 to %d bytes as canonical padded standard base64", maxTerminalInputBytes)
+}
+
 func checkDirectory(value string) error {
 	if err := checkText(value, "cwd", maxCwdBytes); err != nil {
 		return err
@@ -607,7 +718,7 @@ func (in CreateInput) body() ([]byte, error) {
 	if in.OSSandbox != nil && *in.OSSandbox {
 		return nil, refuse("osSandbox can only be false: no sandbox enforcement is available")
 	}
-	if err := checkRequestID(in.RequestID); err != nil {
+	if err := checkRequestID(in.RequestID, "requestId"); err != nil {
 		return nil, err
 	}
 	if err := checkObjectID(in.Target.HostID, "target.hostId"); err != nil {
@@ -630,7 +741,7 @@ func (in CreateInput) body() ([]byte, error) {
 }
 
 func (in StartInput) body() ([]byte, error) {
-	if err := checkRequestID(in.RequestID); err != nil {
+	if err := checkRequestID(in.RequestID, "requestId"); err != nil {
 		return nil, err
 	}
 	if err := checkRange("generation", in.Generation, 1, maxSafeInteger); err != nil {
@@ -690,10 +801,52 @@ func (in StartInput) body() ([]byte, error) {
 		b = strconv.AppendInt(append(b, deadline...), int64(*in.TimeoutSeconds), 10)
 		size = len(b) + 1
 	}
+	if in.Terminal != nil {
+		if err := checkSize(in.Terminal.Cols, in.Terminal.Rows, "terminal."); err != nil {
+			return nil, err
+		}
+		before := len(b)
+		b = append(appendSize(append(b, `,"terminal":{`...), in.Terminal.Cols, in.Terminal.Rows), '}')
+		size += len(b) - before
+	}
 	if size > maxInputBytes {
 		return nil, refuse("process input must be at most %d bytes", maxInputBytes)
 	}
 	return append(b, '}'), nil
+}
+
+// operation starts the body of a terminal write or resize.
+func operation(generation int64, operationID string) ([]byte, error) {
+	if err := checkRange("generation", generation, 1, maxSafeInteger); err != nil {
+		return nil, err
+	}
+	if err := checkRequestID(operationID, "operationId"); err != nil {
+		return nil, err
+	}
+	b := strconv.AppendInt([]byte(`{"generation":`), generation, 10)
+	return append(appendString(append(b, `,"operationId":`...), operationID), ','), nil
+}
+
+func (in TerminalWriteInput) body() ([]byte, error) {
+	b, err := operation(in.Generation, in.OperationID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkTerminalData(in.DataBase64); err != nil {
+		return nil, err
+	}
+	return append(appendString(append(b, `"dataBase64":`...), in.DataBase64), '}'), nil
+}
+
+func (in TerminalResizeInput) body() ([]byte, error) {
+	b, err := operation(in.Generation, in.OperationID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkSize(in.Cols, in.Rows, ""); err != nil {
+		return nil, err
+	}
+	return append(appendSize(b, in.Cols, in.Rows), '}'), nil
 }
 
 // appendString writes valid UTF-8 as JSON.stringify does. encoding/json escapes
@@ -871,7 +1024,7 @@ func (in *CreateInput) UnmarshalJSON(data []byte) error {
 
 // UnmarshalJSON refuses unknown fields and wrong types.
 func (in *StartInput) UnmarshalJSON(data []byte) error {
-	o := readObject(data, "process input", "requestId", "generation", "argv", "cwd", "env", "timeoutSeconds")
+	o := readObject(data, "process input", "requestId", "generation", "argv", "cwd", "env", "timeoutSeconds", "terminal")
 	value := StartInput{
 		RequestID:      text(o, "requestId", "requestId"),
 		Cwd:            read[string](o, "cwd", "cwd", "a string"),
@@ -900,7 +1053,49 @@ func (in *StartInput) UnmarshalJSON(data []byte) error {
 			value.Env[name] = *item
 		}
 	}
+	if raw, ok := o.fields["terminal"]; ok && o.err == nil {
+		value.Terminal = new(TerminalSize)
+		o.err = value.Terminal.UnmarshalJSON(raw)
+	}
 	return store(o, in, value)
+}
+
+// whole reads an integer. An absent one is 0, which the call refuses.
+func whole[T int | int64](o *object, name, label string) T {
+	if value := read[T](o, name, label, "an integer"); value != nil {
+		return *value
+	}
+	return 0
+}
+
+// UnmarshalJSON refuses unknown fields and wrong types.
+func (s *TerminalSize) UnmarshalJSON(data []byte) error {
+	o := readObject(data, "terminal", "cols", "rows")
+	return store(o, s, TerminalSize{
+		Cols: whole[int](o, "cols", "terminal.cols"),
+		Rows: whole[int](o, "rows", "terminal.rows"),
+	})
+}
+
+// UnmarshalJSON refuses unknown fields and wrong types.
+func (in *TerminalWriteInput) UnmarshalJSON(data []byte) error {
+	o := readObject(data, "terminal write input", "generation", "operationId", "dataBase64")
+	return store(o, in, TerminalWriteInput{
+		Generation:  whole[int64](o, "generation", "generation"),
+		OperationID: text(o, "operationId", "operationId"),
+		DataBase64:  text(o, "dataBase64", "dataBase64"),
+	})
+}
+
+// UnmarshalJSON refuses unknown fields and wrong types.
+func (in *TerminalResizeInput) UnmarshalJSON(data []byte) error {
+	o := readObject(data, "terminal resize input", "generation", "operationId", "cols", "rows")
+	return store(o, in, TerminalResizeInput{
+		Generation:  whole[int64](o, "generation", "generation"),
+		OperationID: text(o, "operationId", "operationId"),
+		Cols:        whole[int](o, "cols", "cols"),
+		Rows:        whole[int](o, "rows", "rows"),
+	})
 }
 
 // UnmarshalJSON refuses unknown fields and wrong types.

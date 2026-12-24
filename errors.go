@@ -112,6 +112,17 @@ func knownCode(code string) bool {
 		"sandbox_store_unavailable",
 		"sandbox_target_unavailable",
 		"sandbox_target_unsupported",
+		"sandbox_terminal_operation_conflict",
+		"sandbox_terminal_operation_limit",
+		"sandbox_terminal_input_unavailable",
+		"sandbox_terminal_host_record_missing",
+		"sandbox_terminal_refused",
+		"sandbox_terminal_outcome_unknown",
+		"sandbox_terminal_record_invalid",
+		"sandbox_terminal_target_unavailable",
+		"sandbox_process_not_terminal",
+		"sandbox_process_not_running",
+		"sandbox_process_changed",
 		"sandbox_unavailable",
 		"unauthorized":
 		return true
