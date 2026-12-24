@@ -1,0 +1,1326 @@
+{
+  "schemaVersion": 1,
+  "contract": "sandbox-pipe-v1",
+  "provenance": {
+    "sdk": {
+      "repository": "dreamlake-cli",
+      "commit": "3a281ac4b004525a180e0f673f604e071478635d",
+      "version": "0.202.5",
+      "files": {
+        "src/api/sandboxes.ts": "c0badc823576641b92c28c02c5fe3948169200a3d9d938fa877d6b0151bf17e1",
+        "src/api/client.ts": "b854338aa1215116973270c63982444795a886a4ff2d306ff6161ea25391ae3e",
+        "src/api/http.ts": "4eb62053a60ba026f59e7cc42de9064814cbfc6d640a9aa788e1d9664bcf8b2e"
+      }
+    },
+    "backend": {
+      "commit": "11bf8203ac7372a1547ed4f061b948319643ac0c",
+      "files": {
+        "dreamlake-server/src/routes/sandboxes.ts": "4c8f762f97cd04770ff57a2fa6cd2a0a1c05a33299f271b48f0395f1dafdee77",
+        "dreamlake-server/src/sandboxes/contract.ts": "016a30a5aec8baa818576ee2c12d1cb98871698afc937b60664c1379f5dab5c7",
+        "dreamlake-server/src/sandboxes/store.ts": "361746dade928f3cb3e228d14207359c0f9495a89a6f37aa1993525acb86bccd",
+        "dreamlake-server/src/sandboxes/service.ts": "bfae1ffc7294c0ab430f8d0250d4ed271e49aedd8a4f13b82ad0e2107db244c3",
+        "dreamlake-server/src/sandboxes/nymph.ts": "5af7584afdffd2dcb1979902543acbfcc498a3fa080a36d7ea3c4444b672e38e"
+      }
+    }
+  },
+  "unsupported": {
+    "surface": [
+      "pty",
+      "terminal dimensions",
+      "stdin",
+      "process input write",
+      "terminal resize"
+    ],
+    "note": "This version covers the shipped pipe surface only. PTY support exists as accepted backend source that is not deployed or advertised to clients; it needs separately reviewed cases in a new contract version.",
+    "unshippedBackend": {
+      "commit": "5c7e7f46db3a1b77a6df8bb699d8f57bbb69054c",
+      "tree": "edda3c360b965cec3d5f42261a43114cfcfe1ce8",
+      "deployed": false
+    }
+  },
+  "notes": [
+    "Every case is mocked. It shows what a client sends and returns, not what a server or host does.",
+    "Calls in a case run in order. Each call dispatches exactly one request if expect.request is present, otherwise none. Nothing is dispatched between or after calls.",
+    "request.path is the raw encoded path without a query. request.query holds decoded strings; {} means no query. request.body is parsed JSON; null means no body.",
+    "http is the mocked answer: status and json, or outcome 'lost' (request observed, then the transport fails) or 'hang' (no answer until the request ends).",
+    "abort 'after_dispatch' means that the caller aborts its own request once it was observed. It never means cancel.",
+    "error.kind is not_sent, http, transport, aborted or timeout. Only not_sent proves that a mutation was not applied. error.field must appear in a not_sent message.",
+    "The JSON response is returned unchanged. No client validates it. expect.facts maps JSON pointers to independently stated values; expect.decoded is each stream after decoding every chunk separately and joining the bytes.",
+    "No error message may contain secretSentinel.",
+    "Expansion, in input, query and expected values: an object whose only key is $repeat is prefix (default empty) followed by text repeated count times; $items is an array of count copies of value; $entries is an object with keys prefix0 to prefix(count-1), each with value. count is at most 8193."
+  ],
+  "client": {
+    "remote": "https://sandbox-fixture.invalid",
+    "token": "fixture-token",
+    "secretSentinel": "fixture-secret-7c1e"
+  },
+  "routes": [
+    {"operation":"capabilities","method":"GET","path":"/namespaces/:namespace/sandboxes/capabilities"},
+    {"operation":"create","method":"POST","path":"/namespaces/:namespace/sandboxes"},
+    {"operation":"get","method":"GET","path":"/namespaces/:namespace/sandboxes/:sandboxId"},
+    {"operation":"list","method":"GET","path":"/namespaces/:namespace/sandboxes"},
+    {"operation":"stop","method":"POST","path":"/namespaces/:namespace/sandboxes/:sandboxId/stop"},
+    {"operation":"delete","method":"DELETE","path":"/namespaces/:namespace/sandboxes/:sandboxId"},
+    {"operation":"processes.start","method":"POST","path":"/namespaces/:namespace/sandboxes/:sandboxId/processes"},
+    {"operation":"processes.get","method":"GET","path":"/namespaces/:namespace/sandboxes/:sandboxId/processes/:processId"},
+    {"operation":"processes.list","method":"GET","path":"/namespaces/:namespace/sandboxes/:sandboxId/processes"},
+    {"operation":"processes.connect","method":"GET","path":"/namespaces/:namespace/sandboxes/:sandboxId/processes/:processId/connect"},
+    {"operation":"processes.logs","method":"GET","path":"/namespaces/:namespace/sandboxes/:sandboxId/processes/:processId/logs"},
+    {"operation":"processes.wait","method":"GET","path":"/namespaces/:namespace/sandboxes/:sandboxId/processes/:processId/wait"},
+    {"operation":"processes.cancel","method":"POST","path":"/namespaces/:namespace/sandboxes/:sandboxId/processes/:processId/cancel"}
+  ],
+  "cases": [
+    {
+      "name": "capabilities",
+      "calls": [
+        {
+          "operation": "capabilities",
+          "namespace": "lab",
+          "http": {"status":200,"json":{"adapters":[{"adapter":"nymph-host","modes":["host-workspace"],"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"limits":{"activeProcesses":8,"processReservations":256,"defaultTimeoutSeconds":600,"maxTimeoutSeconds":1800,"maxInputBytes":60000,"defaultPageSize":50,"maxPageSize":100,"maxLogWaitMs":10000,"maxLogBytes":8388608,"maxWaitMs":30000,"sharedAcrossHostBinding":true}}],"unsupportedAdapters":["local","pod"],"hostReadiness":"not_checked"}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/capabilities","query":{},"body":null},"facts":{"/adapters/0/enforcement/osSandbox":false,"/hostReadiness":"not_checked"}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-create",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "http": {"status":201,"json":{"sandbox":{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"active","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:00.000Z","stoppedAt":null,"deletedAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes","query":{},"body":{"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"}},"facts":{"/sandbox/id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-create-explicit-false",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","osSandbox":false},
+          "http": {"status":201,"json":{"sandbox":{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"active","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:00.000Z","stoppedAt":null,"deletedAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes","query":{},"body":{"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","osSandbox":false}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-get",
+      "calls": [
+        {
+          "operation": "get",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "http": {"status":200,"json":{"sandbox":{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"active","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:00.000Z","stoppedAt":null,"deletedAt":null}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","query":{},"body":null},"facts":{"/sandbox/id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","/sandbox/target/hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","/sandbox/target/enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-get-encoded-namespace",
+      "calls": [
+        {
+          "operation": "get",
+          "namespace": "a/b c",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "http": {"status":200,"json":{"sandbox":{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"active","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:00.000Z","stoppedAt":null,"deletedAt":null}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/a%2Fb%20c/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","query":{},"body":null},"facts":{"/sandbox/id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c"}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-list-omitted-then-page",
+      "calls": [
+        {
+          "operation": "list",
+          "namespace": "lab",
+          "http": {"status":200,"json":{"sandboxes":[{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"active","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:00.000Z","stoppedAt":null,"deletedAt":null}],"nextCursor":"pg+/= é"}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes","query":{},"body":null},"facts":{"/sandboxes/0/id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","/nextCursor":"pg+/= é"}}
+        },
+        {
+          "operation": "list",
+          "namespace": "lab",
+          "query": {"limit":1,"cursor":"pg+/= é"},
+          "http": {"status":200,"json":{"sandboxes":[{"id":"9e079e079e079e079e079e079e079e079e079e079e079e079e079e079e079e07","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"active","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:00.000Z","stoppedAt":null,"deletedAt":null}],"nextCursor":null}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes","query":{"limit":"1","cursor":"pg+/= é"},"body":null},"facts":{"/sandboxes/0/id":"9e079e079e079e079e079e079e079e079e079e079e079e079e079e079e079e07","/nextCursor":null}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-stop-unresolved-is-not-stopped",
+      "calls": [
+        {
+          "operation": "stop",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "http": {"status":200,"json":{"sandbox":{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"stopping","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:01.000Z","stoppedAt":null,"deletedAt":null},"accounting":{"total":2,"terminal":1,"unresolved":[{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","state":"unknown"}]}}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/stop","query":{},"body":null},"facts":{"/sandbox/state":"stopping","/sandbox/stoppedAt":null,"/accounting/unresolved/0/state":"unknown"}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-delete",
+      "calls": [
+        {
+          "operation": "delete",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "http": {"status":200,"json":{"sandbox":{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"deleted","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:02.000Z","stoppedAt":"2026-12-24T00:00:01.000Z","deletedAt":"2026-12-24T00:00:02.000Z"}}},
+          "expect": {"request":{"method":"DELETE","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","query":{},"body":null},"facts":{"/sandbox/state":"deleted","/sandbox/deletedAt":"2026-12-24T00:00:02.000Z"}}
+        }
+      ]
+    },
+    {
+      "name": "process-start",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"]},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"facts":{"/process/id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","/process/sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "process-start-literal-argv-utf8",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"a.b_c:d-1","generation":1,"argv":["printf","","--flag","$(id) `id` $HOME","a b","héllo 世界 🌊","line\nnext"],"cwd":"/tmp/x y/é","env":{"EMPTY":"","_B1":"x=y;$HOME"},"timeoutSeconds":1800},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":1800,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"a.b_c:d-1","generation":1,"argv":["printf","","--flag","$(id) `id` $HOME","a b","héllo 世界 🌊","line\nnext"],"cwd":"/tmp/x y/é","env":{"EMPTY":"","_B1":"x=y;$HOME"},"timeoutSeconds":1800}},"facts":{"/process/timeoutSeconds":1800}}
+        }
+      ]
+    },
+    {
+      "name": "process-start-not-launched",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"]},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"not_launched","reason":"host_concurrency_limit","exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":true,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":"2026-12-24T00:00:02.000Z"},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"facts":{"/process/state":"not_launched","/process/reason":"host_concurrency_limit","/process/exitCode":null,"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "process-get-unknown-is-not-final",
+      "calls": [
+        {
+          "operation": "processes.get",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"unknown","reason":"host_unavailable","exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"facts":{"/process/state":"unknown","/process/leaderTerminationConfirmed":false,"/process/terminalAt":null}}
+        }
+      ]
+    },
+    {
+      "name": "process-list",
+      "calls": [
+        {
+          "operation": "processes.list",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "http": {"status":200,"json":{"processes":[{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"exited","reason":null,"exitCode":0,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":true,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":"2026-12-24T00:00:02.000Z"},{"id":"27f827f827f827f827f827f827f827f827f827f827f827f827f827f827f827f8","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}],"hasMore":false}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":null},"facts":{"/processes/0/id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","/processes/0/exitCode":0,"/processes/1/id":"27f827f827f827f827f827f827f827f827f827f827f827f827f827f827f827f8","/processes/1/exitCode":null,"/hasMore":false}}
+        }
+      ]
+    },
+    {
+      "name": "process-reference-reconnect",
+      "calls": [
+        {
+          "operation": "processReference",
+          "input": {"namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4"},
+          "expect": {"facts":{"/namespace":"lab","/sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","/processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4"}}
+        },
+        {
+          "operation": "processes.connect",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"logCursor":"start"}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/connect","query":{},"body":null},"facts":{"/process/id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","/logCursor":"start"}}
+        }
+      ]
+    },
+    {
+      "name": "sandbox-reference",
+      "calls": [
+        {
+          "operation": "sandboxReference",
+          "input": {"namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c"},
+          "expect": {"facts":{"/namespace":"lab","/sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c"}}
+        }
+      ]
+    },
+    {
+      "name": "logs-split-character-per-stream",
+      "calls": [
+        {
+          "operation": "processes.logs",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"available","encoding":"base64","chunks":[{"stream":"stdout","data":"4g=="},{"stream":"stderr","data":"/w=="},{"stream":"stdout","data":"gqw="}],"nextCursor":"c1","hasMore":true,"truncated":false}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"facts":{"/output/hasMore":true,"/output/nextCursor":"c1"},"decoded":{"stdoutHex":"e282ac","stderrHex":"ff"}}
+        }
+      ]
+    },
+    {
+      "name": "logs-explicit-zero-wait-available-empty",
+      "calls": [
+        {
+          "operation": "processes.logs",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"cursor":"c1","waitMs":0},
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"available","encoding":"base64","chunks":[],"nextCursor":"c1","hasMore":false,"truncated":false}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{"cursor":"c1","waitMs":"0"},"body":null},"facts":{"/output/status":"available","/output/chunks":[]},"decoded":{"stdoutHex":"","stderrHex":""}}
+        }
+      ]
+    },
+    {
+      "name": "logs-gap-is-not-empty",
+      "calls": [
+        {
+          "operation": "processes.logs",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"cursor":"c9","waitMs":10000},
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"gap","reason":"cursor_beyond_output"}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{"cursor":"c9","waitMs":"10000"},"body":null},"facts":{"/output":{"status":"gap","reason":"cursor_beyond_output"}}}
+        }
+      ]
+    },
+    {
+      "name": "logs-unavailable-is-not-empty",
+      "calls": [
+        {
+          "operation": "processes.logs",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"unknown","reason":"host_unavailable","exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"unavailable","reason":"host_unavailable"}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"facts":{"/output":{"status":"unavailable","reason":"host_unavailable"},"/process/state":"unknown"}}
+        }
+      ]
+    },
+    {
+      "name": "wait-omitted-timeout",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"exited","reason":null,"exitCode":3,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":true,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":"2026-12-24T00:00:02.000Z"},"timedOut":false}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/wait","query":{},"body":null},"facts":{"/process/exitCode":3,"/timedOut":false}}
+        }
+      ]
+    },
+    {
+      "name": "wait-explicit-zero-timed-out-without-cancel",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"timeoutMs":0},
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"timedOut":true}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/wait","query":{"timeoutMs":"0"},"body":null},"facts":{"/process/state":"running","/timedOut":true}}
+        }
+      ]
+    },
+    {
+      "name": "wait-aborted-by-caller-sends-no-cancel",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"timeoutMs":30000},
+          "abort": "after_dispatch",
+          "http": {"outcome":"hang"},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/wait","query":{"timeoutMs":"30000"},"body":null},"error":{"kind":"aborted"}}
+        },
+        {
+          "operation": "processes.get",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"facts":{"/process/id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","/process/state":"running"}}
+        }
+      ]
+    },
+    {
+      "name": "wait-transport-timeout-sends-no-cancel",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "options": {"transportTimeoutMs":25},
+          "http": {"outcome":"hang"},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/wait","query":{},"body":null},"error":{"kind":"timeout"}}
+        },
+        {
+          "operation": "processes.get",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"facts":{"/process/state":"running"}}
+        }
+      ]
+    },
+    {
+      "name": "start-aborted-by-caller-sends-no-cancel",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"]},
+          "abort": "after_dispatch",
+          "http": {"outcome":"hang"},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"error":{"kind":"aborted"}}
+        }
+      ]
+    },
+    {
+      "name": "cancel-acknowledged-is-not-terminal-then-confirmed",
+      "calls": [
+        {
+          "operation": "processes.cancel",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/cancel","query":{},"body":null},"facts":{"/process/state":"running","/process/leaderTerminationConfirmed":false,"/process/terminalAt":null}}
+        },
+        {
+          "operation": "processes.get",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"cancelled","reason":null,"exitCode":null,"signal":15,"timeoutSeconds":600,"leaderTerminationConfirmed":true,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":"2026-12-24T00:00:02.000Z"}}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"facts":{"/process/state":"cancelled","/process/signal":15,"/process/descendantsMayRemain":true}}
+        }
+      ]
+    },
+    {
+      "name": "create-lost-reply-explicit-replay",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "http": {"outcome":"lost"},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes","query":{},"body":{"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"}},"error":{"kind":"transport"}}
+        },
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "http": {"status":200,"json":{"sandbox":{"id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","nativeNamespace":"lab","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","state":"active","generation":1,"enforcement":{"osSandbox":false,"pathContainment":false,"resourceLimits":false,"networkPolicy":false},"persistence":{"files":"host-managed","processRecords":"host-volatile"},"createdAt":"2026-12-24T00:00:00.000Z","updatedAt":"2026-12-24T00:00:00.000Z","stoppedAt":null,"deletedAt":null},"created":false}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes","query":{},"body":{"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"}},"facts":{"/sandbox/id":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","/created":false}}
+        }
+      ]
+    },
+    {
+      "name": "start-lost-reply-explicit-replay",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"]},
+          "http": {"outcome":"lost"},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"error":{"kind":"transport"}}
+        },
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"]},
+          "http": {"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"unknown","reason":"dispatch_outcome_unknown","exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":false}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"facts":{"/process/id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","/process/state":"unknown","/created":false}}
+        }
+      ]
+    },
+    {
+      "name": "start-changed-input-conflict-is-the-servers-answer",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","run","other"]},
+          "http": {"status":409,"json":{"error":"request_id_conflict"}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","run","other"]}},"error":{"kind":"http","status":409,"code":"request_id_conflict"}}
+        }
+      ]
+    },
+    {
+      "name": "create-unavailable-is-not-retried",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "http": {"status":503,"json":{"error":"sandbox_unavailable"}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes","query":{},"body":{"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"}},"error":{"kind":"http","status":503,"code":"sandbox_unavailable"}}
+        }
+      ]
+    },
+    {
+      "name": "start-unavailable-is-not-retried",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"]},
+          "http": {"status":503,"json":{"error":"sandbox_unavailable"}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"error":{"kind":"http","status":503,"code":"sandbox_unavailable"}}
+        }
+      ]
+    },
+    {
+      "name": "start-generation-mismatch",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":2,"argv":["npm","test"]},
+          "http": {"status":409,"json":{"generation":1,"error":"sandbox_generation_mismatch"}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":2,"argv":["npm","test"]}},"error":{"kind":"http","status":409,"code":"sandbox_generation_mismatch"}}
+        }
+      ]
+    },
+    {
+      "name": "start-delegation-refused",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"]},
+          "http": {"status":403,"json":{"error":"sandbox_delegation_unsupported"}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"error":{"kind":"http","status":403,"code":"sandbox_delegation_unsupported"}}
+        }
+      ]
+    },
+    {
+      "name": "stop-store-busy-is-not-retried",
+      "calls": [
+        {
+          "operation": "stop",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "http": {"status":503,"json":{"error":"sandbox_store_busy"}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/stop","query":{},"body":null},"error":{"kind":"http","status":503,"code":"sandbox_store_busy"}}
+        }
+      ]
+    },
+    {
+      "name": "delete-not-stopped",
+      "calls": [
+        {
+          "operation": "delete",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "http": {"status":409,"json":{"state":"stopping","unresolved":[{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","state":"unknown"}],"error":"sandbox_not_stopped"}},
+          "expect": {"request":{"method":"DELETE","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","query":{},"body":null},"error":{"kind":"http","status":409,"code":"sandbox_not_stopped"}}
+        }
+      ]
+    },
+    {
+      "name": "cancel-lost-reply-is-not-retried",
+      "calls": [
+        {
+          "operation": "processes.cancel",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"outcome":"lost"},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/cancel","query":{},"body":null},"error":{"kind":"transport"}}
+        }
+      ]
+    },
+    {
+      "name": "get-process-not-found",
+      "calls": [
+        {
+          "operation": "processes.get",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":404,"json":{"error":"process_not_found"}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"error":{"kind":"http","status":404,"code":"process_not_found"}}
+        }
+      ]
+    },
+    {
+      "name": "wait-unavailable-is-not-retried",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "http": {"status":503,"json":{"error":"sandbox_unavailable"}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/wait","query":{},"body":null},"error":{"kind":"http","status":503,"code":"sandbox_unavailable"}}
+        }
+      ]
+    },
+    {
+      "name": "limit-request-id-128",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":{"$repeat":{"text":"r","count":128}},"generation":1,"argv":["npm","test"]},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":{"$repeat":{"text":"r","count":128}},"generation":1,"argv":["npm","test"]}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "limit-argv-128-items",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":{"$items":{"value":"x","count":128}}},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":{"$items":{"value":"x","count":128}}}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "limit-argv-item-8192-ascii-bytes",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["printf",{"$repeat":{"text":"x","count":8192}}]},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["printf",{"$repeat":{"text":"x","count":8192}}]}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "limit-argv-item-8192-utf8-bytes",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["printf",{"$repeat":{"text":"é","count":4096}}]},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["printf",{"$repeat":{"text":"é","count":4096}}]}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "limit-env-64-entries",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"env":{"$entries":{"prefix":"K","value":"","count":64}}},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"],"env":{"$entries":{"prefix":"K","value":"","count":64}}}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "limit-cwd-4096-bytes",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"cwd":{"$repeat":{"prefix":"/","text":"d","count":4095}}},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"],"cwd":{"$repeat":{"prefix":"/","text":"d","count":4095}}}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "limit-timeout-1-second",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"timeoutSeconds":1},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":1,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"],"timeoutSeconds":1}},"facts":{"/created":true,"/process/timeoutSeconds":1}}
+        }
+      ]
+    },
+    {
+      "name": "limit-input-60000-bytes-with-default-timeout",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":[{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":3908}}]},
+          "http": {"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},
+          "expect": {"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":[{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":3908}}]}},"facts":{"/created":true}}
+        }
+      ]
+    },
+    {
+      "name": "limit-list-100-and-cursor-256",
+      "calls": [
+        {
+          "operation": "list",
+          "namespace": "lab",
+          "query": {"limit":100,"cursor":{"$repeat":{"text":"c","count":256}}},
+          "http": {"status":200,"json":{"sandboxes":[],"nextCursor":null}},
+          "expect": {"request":{"method":"GET","path":"/namespaces/lab/sandboxes","query":{"limit":"100","cursor":{"$repeat":{"text":"c","count":256}}},"body":null},"facts":{"/sandboxes":[]}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-sandbox-id-24-hex",
+      "calls": [
+        {
+          "operation": "get",
+          "namespace": "lab",
+          "sandboxId": "c6e1c6e1c6e1c6e1c6e1c6e1",
+          "expect": {"error":{"kind":"not_sent","field":"sandboxId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-sandbox-id-uppercase",
+      "calls": [
+        {
+          "operation": "stop",
+          "namespace": "lab",
+          "sandboxId": "5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C5A1C",
+          "expect": {"error":{"kind":"not_sent","field":"sandboxId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-sandbox-id-extra-path",
+      "calls": [
+        {
+          "operation": "delete",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/x",
+          "expect": {"error":{"kind":"not_sent","field":"sandboxId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-process-id-63-hex",
+      "calls": [
+        {
+          "operation": "processes.cancel",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "expect": {"error":{"kind":"not_sent","field":"processId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-process-view-sandbox-id",
+      "calls": [
+        {
+          "operation": "processes.list",
+          "namespace": "lab",
+          "sandboxId": "short",
+          "expect": {"error":{"kind":"not_sent","field":"sandboxId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-request-id-empty",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "expect": {"error":{"kind":"not_sent","field":"requestId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-request-id-leading-dash",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"-x","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "expect": {"error":{"kind":"not_sent","field":"requestId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-host-id-64-hex",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "expect": {"error":{"kind":"not_sent","field":"target.hostId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-enrollment-id-uppercase",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"D2B9D2B9D2B9D2B9D2B9D2B9"},"mode":"host-workspace","cwd":"/work"},
+          "expect": {"error":{"kind":"not_sent","field":"target.enrollmentId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-adapter",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"pod","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work"},
+          "expect": {"error":{"kind":"not_sent","field":"target.adapter"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-target-credential",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9","token":"fixture-secret-7c1e"},"mode":"host-workspace","cwd":"/work"},
+          "expect": {"error":{"kind":"not_sent","field":"token"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-mode",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"container","cwd":"/work"},
+          "expect": {"error":{"kind":"not_sent","field":"mode"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-os-sandbox",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","osSandbox":true},
+          "expect": {"error":{"kind":"not_sent","field":"osSandbox"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-relative-cwd",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"work"},
+          "expect": {"error":{"kind":"not_sent","field":"cwd"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-unknown-option",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","token":"fixture-secret-7c1e"},
+          "expect": {"error":{"kind":"not_sent","field":"token"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-create-pty",
+      "calls": [
+        {
+          "operation": "create",
+          "namespace": "lab",
+          "input": {"requestId":"create-1","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"},"mode":"host-workspace","cwd":"/work","pty":true},
+          "expect": {"error":{"kind":"not_sent","field":"pty"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-request-id-129",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":{"$repeat":{"text":"r","count":129}},"generation":1,"argv":["npm","test"]},
+          "expect": {"error":{"kind":"not_sent","field":"requestId"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-generation-zero",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":0,"argv":["npm","test"]},
+          "expect": {"error":{"kind":"not_sent","field":"generation"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-generation-fraction",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1.5,"argv":["npm","test"]},
+          "expect": {"error":{"kind":"not_sent","field":"generation"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-generation-string",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":"1","argv":["npm","test"]},
+          "expect": {"error":{"kind":"not_sent","field":"generation"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-argv-empty",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":[]},
+          "expect": {"error":{"kind":"not_sent","field":"argv"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-argv-shell-string",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":"npm test"},
+          "expect": {"error":{"kind":"not_sent","field":"argv"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-argv-empty-program",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["","x"]},
+          "expect": {"error":{"kind":"not_sent","field":"argv[0]"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-argv-129-items",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":{"$items":{"value":"x","count":129}}},
+          "expect": {"error":{"kind":"not_sent","field":"argv"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-argv-item-8193-ascii-bytes",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["printf",{"$repeat":{"text":"x","count":8193}}]},
+          "expect": {"error":{"kind":"not_sent","field":"argv[1]"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-argv-item-8194-utf8-bytes",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["printf",{"$repeat":{"text":"é","count":4097}}]},
+          "expect": {"error":{"kind":"not_sent","field":"argv[1]"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-argv-nul-secret",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["x","fixture-secret-7c1e\u0000"]},
+          "expect": {"error":{"kind":"not_sent","field":"argv[1]"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-env-65-entries",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"env":{"$entries":{"prefix":"K","value":"","count":65}}},
+          "expect": {"error":{"kind":"not_sent","field":"env"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-env-value-8193-bytes",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"env":{"A":{"$repeat":{"text":"x","count":8193}}}},
+          "expect": {"error":{"kind":"not_sent","field":"env.A"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-env-value-nul-secret",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"env":{"TOKEN":"fixture-secret-7c1e\u0000"}},
+          "expect": {"error":{"kind":"not_sent","field":"env.TOKEN"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-env-name-secret",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"env":{"fixture-secret-7c1e=":"x"}},
+          "expect": {"error":{"kind":"not_sent","field":"env"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-cwd-4097-bytes",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"cwd":{"$repeat":{"prefix":"/","text":"d","count":4096}}},
+          "expect": {"error":{"kind":"not_sent","field":"cwd"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-timeout-zero",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"timeoutSeconds":0},
+          "expect": {"error":{"kind":"not_sent","field":"timeoutSeconds"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-timeout-1801",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"timeoutSeconds":1801},
+          "expect": {"error":{"kind":"not_sent","field":"timeoutSeconds"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-input-60001-bytes-with-default-timeout",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":[{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":8000}},{"$repeat":{"text":"x","count":3909}}]},
+          "expect": {"error":{"kind":"not_sent","field":"input"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-pty",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"pty":{"cols":80,"rows":24}},
+          "expect": {"error":{"kind":"not_sent","field":"pty"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-stdin",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"stdin":"fixture-secret-7c1e"},
+          "expect": {"error":{"kind":"not_sent","field":"stdin"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-start-shell",
+      "calls": [
+        {
+          "operation": "processes.start",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "input": {"requestId":"start-1","generation":1,"argv":["npm","test"],"shell":true},
+          "expect": {"error":{"kind":"not_sent","field":"shell"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-list-limit-0",
+      "calls": [
+        {
+          "operation": "list",
+          "namespace": "lab",
+          "query": {"limit":0},
+          "expect": {"error":{"kind":"not_sent","field":"limit"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-list-limit-101",
+      "calls": [
+        {
+          "operation": "list",
+          "namespace": "lab",
+          "query": {"limit":101},
+          "expect": {"error":{"kind":"not_sent","field":"limit"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-list-cursor-empty",
+      "calls": [
+        {
+          "operation": "list",
+          "namespace": "lab",
+          "query": {"cursor":""},
+          "expect": {"error":{"kind":"not_sent","field":"cursor"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-logs-cursor-257",
+      "calls": [
+        {
+          "operation": "processes.logs",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"cursor":{"$repeat":{"text":"c","count":257}}},
+          "expect": {"error":{"kind":"not_sent","field":"cursor"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-logs-wait-10001",
+      "calls": [
+        {
+          "operation": "processes.logs",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"waitMs":10001},
+          "expect": {"error":{"kind":"not_sent","field":"waitMs"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-wait-30001",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"timeoutMs":30001},
+          "expect": {"error":{"kind":"not_sent","field":"timeoutMs"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-wait-negative",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"timeoutMs":-1},
+          "expect": {"error":{"kind":"not_sent","field":"timeoutMs"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-wait-unknown-query",
+      "calls": [
+        {
+          "operation": "processes.wait",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "query": {"cancel":true},
+          "expect": {"error":{"kind":"not_sent","field":"cancel"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-unknown-request-option",
+      "calls": [
+        {
+          "operation": "processes.cancel",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "processId": "b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4",
+          "options": {"retries":1},
+          "expect": {"error":{"kind":"not_sent","field":"retries"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-transport-timeout-0",
+      "calls": [
+        {
+          "operation": "capabilities",
+          "namespace": "lab",
+          "options": {"transportTimeoutMs":0},
+          "expect": {"error":{"kind":"not_sent","field":"transportTimeoutMs"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-transport-timeout-2147483648",
+      "calls": [
+        {
+          "operation": "get",
+          "namespace": "lab",
+          "sandboxId": "5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c",
+          "options": {"transportTimeoutMs":2147483648},
+          "expect": {"error":{"kind":"not_sent","field":"transportTimeoutMs"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-reference-credential",
+      "calls": [
+        {
+          "operation": "processReference",
+          "input": {"namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","token":"fixture-secret-7c1e"},
+          "expect": {"error":{"kind":"not_sent","field":"token"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-reference-target",
+      "calls": [
+        {
+          "operation": "processReference",
+          "input": {"namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","target":{"adapter":"nymph-host","hostId":"c6e1c6e1c6e1c6e1c6e1c6e1","enrollmentId":"d2b9d2b9d2b9d2b9d2b9d2b9"}},
+          "expect": {"error":{"kind":"not_sent","field":"target"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-reference-blank-namespace",
+      "calls": [
+        {
+          "operation": "sandboxReference",
+          "input": {"namespace":" ","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c"},
+          "expect": {"error":{"kind":"not_sent","field":"namespace"}}
+        }
+      ]
+    },
+    {
+      "name": "refuse-reference-process-id",
+      "calls": [
+        {
+          "operation": "processReference",
+          "input": {"namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"c6e1c6e1c6e1c6e1c6e1c6e1"},
+          "expect": {"error":{"kind":"not_sent","field":"processId"}}
+        }
+      ]
+    }
+  ]
+}
