@@ -1,9 +1,8 @@
 # dreamlake-go
 
 A Go client for DreamLake sandboxes. It covers the thirteen operations of the
-`sandbox-pipe-v1` contract and uses only the standard library. Version `v0.1.0`
-is available. This source also has [terminals](#terminals-unreleased), which are
-**unreleased**: no published version contains them.
+`sandbox-pipe-v1` contract and uses only the standard library. Version `v0.2.0`
+adds [terminal byte input and resize](#terminals), for fifteen operations.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -34,7 +33,7 @@ started, err := reply.Decode()
 | Family | Methods |
 | --- | --- |
 | `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` |
-| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel`; unreleased: `WriteTerminal` `ResizeTerminal` |
+| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
 store them as JSON; call `Validate` after reading one.
@@ -50,10 +49,11 @@ store them as JSON; call `Validate` after reading one.
 - Inputs can also be read from JSON. Unknown fields, wrong types and `null` are
   then refused.
 
-## Terminals (unreleased)
+## Terminals
 
-`v0.1.0` does not have this API. It has been tested only against simulated
-replies on localhost, not against a DreamLake server or host.
+Available in `v0.2.0`; `v0.1.0` remains pipe-only. The Go client has been tested
+against simulated replies on localhost, not against a DreamLake server or host.
+Separate backend and native CLI selected-host evidence is not a live Go SDK test.
 
 `StartInput.Terminal` runs the process on a terminal (PTY). Without it the
 process runs on pipes, and the request is the same as before.
@@ -162,7 +162,7 @@ every other DreamLake API.
 In an existing Go module, install the reviewed public source by exact revision:
 
 ```sh
-go get github.com/dreamlake-ai/dreamlake-go@77f1269383939771899aca5867c800f4c4dcbb3d
+go get github.com/dreamlake-ai/dreamlake-go@77bdddb5ef147db5e4a85a12a518d87f65de266a
 go list -m github.com/dreamlake-ai/dreamlake-go
 ```
 
@@ -170,7 +170,7 @@ The first command resolves that revision to a Go pseudo-version. To install the
 published version:
 
 ```sh
-go get github.com/dreamlake-ai/dreamlake-go@v0.1.0
+go get github.com/dreamlake-ai/dreamlake-go@v0.2.0
 ```
 
 For local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
