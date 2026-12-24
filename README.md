@@ -1,8 +1,8 @@
 # dreamlake-go
 
 A Go client for DreamLake sandboxes. It covers the thirteen operations of the
-`sandbox-pipe-v1` contract, uses only the standard library, and has no release
-yet.
+`sandbox-pipe-v1` contract and uses only the standard library. Public source is
+available; the first version tag, `v0.1.0`, is pending.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -99,15 +99,24 @@ request ID. A new ID can run the command twice.
 PTY, terminal size, stdin, runner bindings, automatic polling or pagination, and
 every other DreamLake API.
 
-## Local install and golden loop
+## Install and golden loop
 
-This module is not published yet. In an existing Go module, point at your local
-checkout (replace the absolute path):
+In an existing Go module, install the reviewed public source by exact revision:
 
 ```sh
-go mod edit -require=github.com/dreamlake-ai/dreamlake-go@v0.0.0
-go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go
+go get github.com/dreamlake-ai/dreamlake-go@77f1269383939771899aca5867c800f4c4dcbb3d
+go list -m github.com/dreamlake-ai/dreamlake-go
 ```
+
+The first command resolves that revision to a Go pseudo-version. Once the
+`v0.1.0` tag is published, the versioned command will be:
+
+```sh
+go get github.com/dreamlake-ai/dreamlake-go@v0.1.0
+```
+
+The tag is pending; do not treat the versioned command as available yet. For
+local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
 
 From the SDK checkout, run the credential-free golden loop:
 
@@ -128,8 +137,8 @@ Full conformance uses the same local-only approach.
 gofmt -l . && go vet ./... && go test ./... && go test -race ./...
 ```
 
-`go.mod` requires Go 1.26. The code was tested with Go 1.27.5 on linux/amd64; CI
-is set up for 1.26 and 1.27.
+`go.mod` requires Go 1.26. Local checks used Go 1.27.5 on linux/amd64; the initial public
+source passed normal CI on Go 1.26 and 1.27.
 
 `testdata/sandbox-pipe-v1.json` is a byte copy of the shared corpus, checked by
 SHA-256. The tests replay its 99 cases against a localhost server. In 13 of the
