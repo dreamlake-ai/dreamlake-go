@@ -1,0 +1,762 @@
+{
+  "schemaVersion": 1,
+  "contract": "sandbox-pty-v1",
+  "provenance": {
+    "sdk": {
+      "repository": "dreamlake-cli",
+      "commit": "23a808650c8190610c0e668b841c5c586de1fd43",
+      "version": "0.202.6",
+      "files": {
+        "src/api/sandboxes.ts": "9b39a565b5ca256b95a32eb4ce1c00c2530158eb4a56b784420450e6d382a78c",
+        "src/api/client.ts": "b854338aa1215116973270c63982444795a886a4ff2d306ff6161ea25391ae3e",
+        "src/api/http.ts": "4eb62053a60ba026f59e7cc42de9064814cbfc6d640a9aa788e1d9664bcf8b2e"
+      },
+      "publishedCommit": "6875cd4cec818213f189a021d3a4dbd079da2474"
+    },
+    "backend": {
+      "repository": "dreamlake-workspace",
+      "servingCommit": "3ba76562418faf0cf964154adedc28b2d57bd73b",
+      "conflictSource": "dreamlake-server/src/sandboxes/service.ts operateTerminal: sandbox_terminal_${outcome.reason}; nymph.ts operation_id_conflict maps to operation_conflict"
+    }
+  },
+  "extends": {
+    "contract": "sandbox-pipe-v1",
+    "note": "The operations below belong to that contract. Cases here use some of them only for what terminals add.",
+    "operations": [
+      "capabilities",
+      "create",
+      "get",
+      "list",
+      "stop",
+      "delete",
+      "processes.start",
+      "processes.get",
+      "processes.list",
+      "processes.connect",
+      "processes.logs",
+      "processes.wait",
+      "processes.cancel"
+    ]
+  },
+  "notes": [
+    "Every http answer is simulated. A case shows what a client sends and returns, not what a server or host does.",
+    "Calls in a case run in order. Each call dispatches exactly one request if expect.request is present, otherwise none. Nothing is dispatched between or after calls: no resend and no cancel.",
+    "input is the JSON value given by the caller. An absent key was not given; null was given as null.",
+    "request.path is the raw encoded path without a query. request.query holds decoded strings; {} means no query. request.body is compared as parsed JSON, with no missing or extra key; null means no body.",
+    "expect.bodyUtf8 is the exact body text of the TypeScript client. A client whose JSON encoder spaces or orders keys differently compares request.body only.",
+    "expect.sentBytes is what the sent dataBase64 decodes to: the bytes in hex, repeated count times. expect.sameBodyAsCall is the index of an earlier call in the case whose body text is identical.",
+    "http is the answer: status with json, or status with text for a raw body. Outcome 'lost' means that the request was observed and then the transport failed. 'lost_body' means that status 200 arrived and the transport failed while the body was read.",
+    "error.kind is not_sent, http or transport. Only not_sent proves that an operation was not applied. error.field must appear in a not_sent message. For http, retryable and requestId are listed only when the client exposes them, and the error keeps the answer's json or text as its body.",
+    "A JSON answer is returned unchanged. expect.returns 'text' means the raw text is returned, 'nothing' means no value. expect.facts maps JSON pointers to values, and expect.absent lists pointers that must not exist.",
+    "expect.decoded is each stream after decoding every chunk separately and joining the bytes.",
+    "No error message may contain secretSentinel.",
+    "Expansion, anywhere in input and request.body: an object whose only key is $base64 is the padded standard base64 of the bytes in hex repeated count times."
+  ],
+  "client": {
+    "remote": "https://sandbox-fixture.invalid",
+    "token": "fixture-token",
+    "secretSentinel": "fixture-secret-7c1e"
+  },
+  "routes": [
+    {
+      "operation": "processes.writeTerminal",
+      "method": "POST",
+      "path": "/namespaces/:namespace/sandboxes/:sandboxId/processes/:processId/terminal/write"
+    },
+    {
+      "operation": "processes.resizeTerminal",
+      "method": "POST",
+      "path": "/namespaces/:namespace/sandboxes/:sandboxId/processes/:processId/terminal/resize"
+    }
+  ],
+  "cases": [
+    {
+      "name": "start-terminal-omitted-is-the-legacy-pipe-request",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["npm","test"]},"http":{"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["npm","test"]}},"bodyUtf8":"{\"requestId\":\"start-1\",\"generation\":1,\"argv\":[\"npm\",\"test\"]}","absent":["/process/terminal"]}}
+      ]
+    },
+    {
+      "name": "start-terminal-80x24",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":24}},"http":{"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":24}}},"facts":{"/process/terminal/mode":"pty","/process/terminal/initialCols":80,"/process/terminal/initialRows":24}}}
+      ]
+    },
+    {
+      "name": "start-terminal-1x1",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":1,"rows":1}},"http":{"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":1,"initialRows":1},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":1,"rows":1}}},"facts":{"/process/terminal/mode":"pty","/process/terminal/initialCols":1,"/process/terminal/initialRows":1}}}
+      ]
+    },
+    {
+      "name": "start-terminal-500x300",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":500,"rows":300}},"http":{"status":201,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":500,"initialRows":300},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"created":true}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":500,"rows":300}}},"facts":{"/process/terminal/mode":"pty","/process/terminal/initialCols":500,"/process/terminal/initialRows":300}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-null",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":null},"expect":{"error":{"kind":"not_sent","field":"terminal"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-array",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":[80,24]},"expect":{"error":{"kind":"not_sent","field":"terminal"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-string",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":"80x24"},"expect":{"error":{"kind":"not_sent","field":"terminal"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-empty",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{}},"expect":{"error":{"kind":"not_sent","field":"terminal.cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-cols-only",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80}},"expect":{"error":{"kind":"not_sent","field":"terminal.rows"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-rows-only",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"rows":24}},"expect":{"error":{"kind":"not_sent","field":"terminal.cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-extra-field",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":24,"term":"xterm"}},"expect":{"error":{"kind":"not_sent","field":"term"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-cols-0",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":0,"rows":24}},"expect":{"error":{"kind":"not_sent","field":"terminal.cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-cols-501",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":501,"rows":24}},"expect":{"error":{"kind":"not_sent","field":"terminal.cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-rows-0",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":0}},"expect":{"error":{"kind":"not_sent","field":"terminal.rows"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-rows-301",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":301}},"expect":{"error":{"kind":"not_sent","field":"terminal.rows"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-cols-fraction",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80.5,"rows":24}},"expect":{"error":{"kind":"not_sent","field":"terminal.cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-cols-string",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":"80","rows":24}},"expect":{"error":{"kind":"not_sent","field":"terminal.cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-start-terminal-rows-null",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":null}},"expect":{"error":{"kind":"not_sent","field":"terminal.rows"}}}
+      ]
+    },
+    {
+      "name": "write-nul-1-byte",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"AA=="},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"AA=="}},"sentBytes":{"hex":"00","count":1},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "write-invalid-utf8-1-byte",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"/w=="},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"/w=="}},"sentBytes":{"hex":"ff","count":1},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "write-invalid-utf8-2-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"//4="},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"//4="}},"sentBytes":{"hex":"fffe","count":1},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "write-nul-inside-3-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"YQBi"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"YQBi"}},"sentBytes":{"hex":"610062","count":1},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "write-escape-and-control",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"A00EG1tB"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"A00EG1tB"}},"sentBytes":{"hex":"034d041b5b41","count":1},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "write-16382-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"ff","count":16382}}},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"ff","count":16382}}}},"sentBytes":{"hex":"ff","count":16382},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "write-16383-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"ff","count":16383}}},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"ff","count":16383}}}},"sentBytes":{"hex":"ff","count":16383},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "write-16384-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"00ff80c3","count":4096}}},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"00ff80c3","count":4096}}}},"sentBytes":{"hex":"00ff80c3","count":4096},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-zero-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":""},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-16385-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"ff","count":16385}}},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-16387-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":{"$base64":{"hex":"ff","count":16387}}},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-missing-padding",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"/w"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-short-padding",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"/w="},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-extra-padding",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK="},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-padding-only",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"===="},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-padding-inside",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"/w==bHMK"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-trailing-newline",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK\n"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-leading-space",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":" bHMK"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-inner-space",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bH MK"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-noncanonical-1-byte",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"/x=="},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-noncanonical-2-bytes",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"AAB="},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-url-alphabet",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"_w=="},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-null",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":null},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-number",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":1},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-not-base64-is-not-echoed",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"fixture-secret-7c1e"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-data-missing",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-extra-field",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK","eof":true},"expect":{"error":{"kind":"not_sent","field":"eof"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-request-id-is-not-an-operation-id",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"requestId":"write-1","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"requestId"}}}
+      ]
+    },
+    {
+      "name": "resize-1x1",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":1,"rows":1},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"resize-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":1,"rows":1}},"facts":{"/operation/id":"resize-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "resize-500x300",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":500,"rows":300},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"resize-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":500,"rows":300}},"facts":{"/operation/id":"resize-1","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "resize-keeps-the-initial-size-in-the-record",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"resize-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"facts":{"/process/terminal/initialCols":80,"/process/terminal/initialRows":24}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-cols-0",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":0,"rows":24},"expect":{"error":{"kind":"not_sent","field":"cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-cols-501",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":501,"rows":24},"expect":{"error":{"kind":"not_sent","field":"cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-rows-0",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":80,"rows":0},"expect":{"error":{"kind":"not_sent","field":"rows"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-rows-301",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":80,"rows":301},"expect":{"error":{"kind":"not_sent","field":"rows"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-cols-fraction",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":1.5,"rows":24},"expect":{"error":{"kind":"not_sent","field":"cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-rows-string",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":80,"rows":"24"},"expect":{"error":{"kind":"not_sent","field":"rows"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-cols-missing",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","rows":24},"expect":{"error":{"kind":"not_sent","field":"cols"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-rows-missing",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":80},"expect":{"error":{"kind":"not_sent","field":"rows"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-extra-field",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":80,"rows":24,"dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"dataBase64"}}}
+      ]
+    },
+    {
+      "name": "write-exact-generation-and-operation-id",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":9007199254740991,"operationId":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","dataBase64":"bHMK"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":9007199254740991,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":9007199254740991,"operationId":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","dataBase64":"bHMK"}},"facts":{"/process/generation":9007199254740991,"/operation/id":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}}
+      ]
+    },
+    {
+      "name": "resize-exact-generation-and-operation-id",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":9007199254740991,"operationId":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","cols":80,"rows":24},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":9007199254740991,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":9007199254740991,"operationId":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","cols":80,"rows":24}},"facts":{"/process/generation":9007199254740991,"/operation/id":"Op.1_a:b-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-generation-0",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":0,"operationId":"write-1","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-generation-0",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":0,"operationId":"resize-1","cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-generation-fraction",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1.5,"operationId":"write-1","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-generation-fraction",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1.5,"operationId":"resize-1","cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-generation-string",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":"1","operationId":"write-1","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-generation-string",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":"1","operationId":"resize-1","cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-generation-above-safe-integer",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":9007199254740992,"operationId":"write-1","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-generation-above-safe-integer",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":9007199254740992,"operationId":"resize-1","cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"generation"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-operation-id-empty",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-operation-id-empty",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"","cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-operation-id-leading-dash",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"-x","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-operation-id-leading-dash",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"-x","cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-operation-id-129-characters",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-operation-id-129-characters",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "refuse-write-operation-id-null",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":null,"dataBase64":"bHMK"},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "refuse-resize-operation-id-null",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":null,"cols":80,"rows":24},"expect":{"error":{"kind":"not_sent","field":"operationId"}}}
+      ]
+    },
+    {
+      "name": "shared-operation-id-write-then-resize-conflict",
+      "note": "Simulated server answer. The client keeps no record of operation IDs and sends both requests; the status and code are fixture values, not evidence of what a server returns.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"shared-1","dataBase64":"bHMK"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"shared-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"shared-1","dataBase64":"bHMK"}}}},
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"shared-1","cols":80,"rows":24},"http":{"status":409,"json":{"error":"sandbox_terminal_operation_conflict"}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"shared-1","cols":80,"rows":24}},"error":{"kind":"http","status":409,"code":"sandbox_terminal_operation_conflict"}}}
+      ]
+    },
+    {
+      "name": "shared-operation-id-changed-bytes-conflict",
+      "note": "Simulated server answer. The client keeps no record of operation IDs and sends both requests; the status and code are fixture values, not evidence of what a server returns.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"shared-1","dataBase64":"bHMK"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"shared-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"shared-1","dataBase64":"bHMK"}}}},
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"shared-1","dataBase64":"cHdkCg=="},"http":{"status":409,"json":{"error":"sandbox_terminal_operation_conflict"}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"shared-1","dataBase64":"cHdkCg=="}},"error":{"kind":"http","status":409,"code":"sandbox_terminal_operation_conflict"}}}
+      ]
+    },
+    {
+      "name": "write-explicit-replay-has-an-identical-body",
+      "note": "The caller makes the second call. Whether the host applies it once is the server's contract and is not shown here.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"facts":{"/operation/id":"write-1","/operation/status":"accepted"}}},
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"facts":{"/operation/id":"write-1","/operation/status":"accepted"},"sameBodyAsCall":0}}
+      ]
+    },
+    {
+      "name": "write-lost-reply-is-uncertain-and-sent-once",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"outcome":"lost"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"error":{"kind":"transport"}}}
+      ]
+    },
+    {
+      "name": "write-lost-reply-body-is-uncertain-and-sent-once",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"outcome":"lost_body"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"error":{"kind":"transport"}}}
+      ]
+    },
+    {
+      "name": "write-lost-reply-then-explicit-replay",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"outcome":"lost"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"error":{"kind":"transport"}}},
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"write-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"facts":{"/operation/id":"write-1","/operation/status":"accepted"},"sameBodyAsCall":0}}
+      ]
+    },
+    {
+      "name": "write-lost-reply-then-explicit-cancel",
+      "note": "The cancel is the caller's own call. It is not a consequence of the lost reply.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"outcome":"lost"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"error":{"kind":"transport"}}},
+        {"operation":"processes.cancel","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"unknown","reason":"cancel_requested","exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/cancel","query":{},"body":null},"facts":{"/process/state":"unknown"}}}
+      ]
+    },
+    {
+      "name": "write-unavailable-is-not-retried",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":503,"json":{"error":"sandbox_unavailable"}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"error":{"kind":"http","status":503,"code":"sandbox_unavailable"}}}
+      ]
+    },
+    {
+      "name": "write-server-retryable-hint-is-not-followed",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":503,"json":{"error":{"code":"sandbox_unavailable","message":"try later","retryable":true,"requestId":"trace-1"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"error":{"kind":"http","status":503,"code":"sandbox_unavailable","retryable":true,"requestId":"trace-1"}}}
+      ]
+    },
+    {
+      "name": "resize-explicit-replay-has-an-identical-body",
+      "note": "The caller makes the second call. Whether the host applies it once is the server's contract and is not shown here.",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"resize-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"facts":{"/operation/id":"resize-1","/operation/status":"accepted"}}},
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"resize-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"facts":{"/operation/id":"resize-1","/operation/status":"accepted"},"sameBodyAsCall":0}}
+      ]
+    },
+    {
+      "name": "resize-lost-reply-is-uncertain-and-sent-once",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"outcome":"lost"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"error":{"kind":"transport"}}}
+      ]
+    },
+    {
+      "name": "resize-lost-reply-body-is-uncertain-and-sent-once",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"outcome":"lost_body"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"error":{"kind":"transport"}}}
+      ]
+    },
+    {
+      "name": "resize-lost-reply-then-explicit-replay",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"outcome":"lost"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"error":{"kind":"transport"}}},
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"resize-1","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"facts":{"/operation/id":"resize-1","/operation/status":"accepted"},"sameBodyAsCall":0}}
+      ]
+    },
+    {
+      "name": "resize-lost-reply-then-explicit-cancel",
+      "note": "The cancel is the caller's own call. It is not a consequence of the lost reply.",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"outcome":"lost"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"error":{"kind":"transport"}}},
+        {"operation":"processes.cancel","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"unknown","reason":"cancel_requested","exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/cancel","query":{},"body":null},"facts":{"/process/state":"unknown"}}}
+      ]
+    },
+    {
+      "name": "resize-unavailable-is-not-retried",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"status":503,"json":{"error":"sandbox_unavailable"}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"error":{"kind":"http","status":503,"code":"sandbox_unavailable"}}}
+      ]
+    },
+    {
+      "name": "resize-server-retryable-hint-is-not-followed",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":160,"rows":50},"http":{"status":503,"json":{"error":{"code":"sandbox_unavailable","message":"try later","retryable":true,"requestId":"trace-1"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":160,"rows":50}},"error":{"kind":"http","status":503,"code":"sandbox_unavailable","retryable":true,"requestId":"trace-1"}}}
+      ]
+    },
+    {
+      "name": "start-terminal-lost-reply-is-sent-once",
+      "calls": [
+        {"operation":"processes.start","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","input":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":24}},"http":{"outcome":"lost"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes","query":{},"body":{"requestId":"start-1","generation":1,"argv":["bash","-l"],"terminal":{"cols":80,"rows":24}}},"error":{"kind":"transport"}}}
+      ]
+    },
+    {
+      "name": "cancel-terminal-process-has-no-body",
+      "calls": [
+        {"operation":"processes.cancel","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"unknown","reason":"cancel_requested","exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/cancel","query":{},"body":null},"facts":{"/process/state":"unknown"}}}
+      ]
+    },
+    {
+      "name": "get-process-terminal-missing",
+      "calls": [
+        {"operation":"processes.get","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"absent":["/process/terminal"]}}
+      ]
+    },
+    {
+      "name": "logs-process-terminal-missing",
+      "calls": [
+        {"operation":"processes.logs","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"available","encoding":"base64","chunks":[],"nextCursor":"c1","hasMore":false,"truncated":false}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"absent":["/process/terminal"]}}
+      ]
+    },
+    {
+      "name": "get-process-terminal-null",
+      "calls": [
+        {"operation":"processes.get","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":null,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"facts":{"/process/terminal":null}}}
+      ]
+    },
+    {
+      "name": "logs-process-terminal-null",
+      "calls": [
+        {"operation":"processes.logs","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":null,"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"available","encoding":"base64","chunks":[],"nextCursor":"c1","hasMore":false,"truncated":false}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"facts":{"/process/terminal":null}}}
+      ]
+    },
+    {
+      "name": "get-process-terminal-object",
+      "calls": [
+        {"operation":"processes.get","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":120,"initialRows":40},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"facts":{"/process/terminal":{"mode":"pty","initialCols":120,"initialRows":40}}}}
+      ]
+    },
+    {
+      "name": "logs-process-terminal-object",
+      "calls": [
+        {"operation":"processes.logs","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":120,"initialRows":40},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"available","encoding":"base64","chunks":[],"nextCursor":"c1","hasMore":false,"truncated":false}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"facts":{"/process/terminal":{"mode":"pty","initialCols":120,"initialRows":40}}}}
+      ]
+    },
+    {
+      "name": "logs-pty-bytes-split-across-chunks",
+      "calls": [
+        {"operation":"processes.logs","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{"cursor":"c0","waitMs":0},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"available","encoding":"base64","chunks":[{"stream":"pty","data":"AP8="},{"stream":"pty","data":"4g=="},{"stream":"pty","data":"gqw="},{"stream":"pty","data":"G1sySg=="}],"nextCursor":"c1","hasMore":true,"truncated":true}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{"cursor":"c0","waitMs":"0"},"body":null},"facts":{"/output/hasMore":true,"/output/truncated":true},"decoded":{"ptyHex":"00ffe282ac1b5b324a"}}}
+      ]
+    },
+    {
+      "name": "logs-pty-gap-is-not-empty",
+      "calls": [
+        {"operation":"processes.logs","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"gap","reason":"cursor_expired"}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"facts":{"/output/status":"gap"},"absent":["/output/chunks"]}}
+      ]
+    },
+    {
+      "name": "logs-pty-unavailable-is-not-empty",
+      "calls": [
+        {"operation":"processes.logs","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"unavailable","reason":"host_unreachable"}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"facts":{"/output/status":"unavailable"},"absent":["/output/chunks"]}}
+      ]
+    },
+    {
+      "name": "malformed-write-empty-success-returns-nothing",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":200,"text":""},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"returns":"nothing"}}
+      ]
+    },
+    {
+      "name": "malformed-write-html-success-returns-text",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":200,"text":"<html>proxy</html>"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"returns":"text"}}
+      ]
+    },
+    {
+      "name": "malformed-write-truncated-json-returns-text",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":200,"text":"{\"process\":"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"returns":"text"}}
+      ]
+    },
+    {
+      "name": "malformed-write-without-operation-is-returned",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":200,"json":{"process":null}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"facts":{"/process":null},"absent":["/operation"]}}
+      ]
+    },
+    {
+      "name": "malformed-resize-other-operation-id-is-returned",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.resizeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"resize-1","cols":80,"rows":24},"http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"operation":{"id":"someone-else","status":"accepted"}}},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/resize","query":{},"body":{"generation":1,"operationId":"resize-1","cols":80,"rows":24}},"facts":{"/operation/id":"someone-else","/operation/status":"accepted"}}}
+      ]
+    },
+    {
+      "name": "malformed-get-terminal-is-returned",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.get","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":"80"},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","query":{},"body":null},"facts":{"/process/terminal/initialCols":"80"},"absent":["/process/terminal/initialRows"]}}
+      ]
+    },
+    {
+      "name": "malformed-logs-stream-and-data-are-returned",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.logs","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","http":{"status":200,"json":{"process":{"id":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","generation":1,"state":"running","reason":null,"exitCode":null,"signal":null,"timeoutSeconds":600,"terminal":{"mode":"pty","initialCols":80,"initialRows":24},"leaderTerminationConfirmed":false,"descendantsMayRemain":true,"createdAt":"2026-12-24T00:00:00.000Z","dispatchedAt":"2026-12-24T00:00:01.000Z","terminalAt":null},"output":{"status":"available","encoding":"base64","chunks":[{"stream":"console","data":"not base64!"}],"nextCursor":"c1","hasMore":false,"truncated":false}}},"expect":{"request":{"method":"GET","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/logs","query":{},"body":null},"facts":{"/output/chunks/0/stream":"console","/output/chunks/0/data":"not base64!"}}}
+      ]
+    },
+    {
+      "name": "malformed-write-html-502-has-the-generic-code",
+      "note": "Malformed server answer. This records what the current client does; it is not a recommendation.",
+      "calls": [
+        {"operation":"processes.writeTerminal","namespace":"lab","sandboxId":"5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c","processId":"b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4","input":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"},"http":{"status":502,"text":"<html>bad gateway</html>"},"expect":{"request":{"method":"POST","path":"/namespaces/lab/sandboxes/5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c5a1c/processes/b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4b3d4/terminal/write","query":{},"body":{"generation":1,"operationId":"write-1","dataBase64":"bHMK"}},"error":{"kind":"http","status":502,"code":"api_error"}}}
+      ]
+    }
+  ]
+}

@@ -2,7 +2,8 @@
 
 A Go client for DreamLake sandboxes. It covers the thirteen operations of the
 `sandbox-pipe-v1` contract and uses only the standard library. Version `v0.1.0`
-is available.
+is available. This source also has [terminals](#terminals-unreleased), which are
+**unreleased**: no published version contains them.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -33,7 +34,7 @@ started, err := reply.Decode()
 | Family | Methods |
 | --- | --- |
 | `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` |
-| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` |
+| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel`; unreleased: `WriteTerminal` `ResizeTerminal` |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
 store them as JSON; call `Validate` after reading one.
@@ -48,6 +49,63 @@ store them as JSON; call `Validate` after reading one.
   empty output.
 - Inputs can also be read from JSON. Unknown fields, wrong types and `null` are
   then refused.
+
+## Terminals (unreleased)
+
+`v0.1.0` does not have this API. It has been tested only against simulated
+replies on localhost, not against a DreamLake server or host.
+
+`StartInput.Terminal` runs the process on a terminal (PTY). Without it the
+process runs on pipes, and the request is the same as before.
+
+```go
+reply, err := processes.Start(ctx, dreamlake.StartInput{
+	RequestID:  "shell-7",
+	Generation: 1,
+	Argv:       []string{"bash", "-l"},
+	Terminal:   &dreamlake.TerminalSize{Cols: 80, Rows: 24},
+}, nil)
+if err != nil {
+	return err
+}
+started, err := reply.Decode()
+if err != nil {
+	return err
+}
+
+_, err = processes.WriteTerminal(ctx, started.Process.ID, dreamlake.TerminalWriteInput{
+	Generation:  1,
+	OperationID: "input-1", // keep it, with the exact input
+	DataBase64:  base64.StdEncoding.EncodeToString([]byte("ls\n")),
+}, nil)
+if err != nil {
+	return err
+}
+
+_, err = processes.ResizeTerminal(ctx, started.Process.ID, dreamlake.TerminalResizeInput{
+	Generation:  1,
+	OperationID: "resize-1",
+	Cols:        160,
+	Rows:        50,
+}, nil)
+```
+
+- A size is 1 to 500 columns and 1 to 300 rows. `Process.Terminal` keeps the
+  **initial** size after a resize. It is nil for a process on pipes and also if
+  the server sent no such field; `Response.JSON` shows which.
+- `Logs` returns a terminal's output as the single stream `pty`, already merged.
+  Decode each chunk and join the bytes before reading them as text.
+- One write is 1 to 16,384 raw bytes, which can include NUL and invalid UTF-8.
+  `DataBase64` must be canonical padded standard base64. There is no end of
+  input operation. Byte `0x04` is a control byte whose meaning depends on the program, not an EOF guarantee.
+- `accepted` means that the host admitted the operation, not that the program
+  read the input.
+- Writes and resizes of a process share operation IDs. Reusing one with other
+  content is refused by the server with status 409 and the fixed
+  `HTTPError.Code` `sandbox_terminal_operation_conflict`.
+- After an `*OutcomeUnknownError` the input may have been applied. The client
+  does not send it again, choose a new ID or cancel. A new ID can apply the input
+  twice.
 
 ## Errors
 
@@ -79,7 +137,7 @@ request ID. A new ID can run the command twice.
     mutation is not sent again in that case.
   - over HTTP/2, a read that the server reported as not processed. Mutations
     use non-replayable readers even when their wire body is empty. A local
-    HTTP/2 REFUSED_STREAM fixture tests all five mutation operations.
+    HTTP/2 REFUSED_STREAM fixture tests all seven mutation operations.
 - `HTTPClient` is borrowed. Its `Transport` and `Timeout` apply, and its cookie
   jar and redirect policy do not. Only nil or a standard `*http.Transport` is
   accepted; opaque RoundTrippers are refused before network access. The SDK
@@ -96,7 +154,7 @@ request ID. A new ID can run the command twice.
 
 ## Not covered
 
-PTY, terminal size, stdin, runner bindings, automatic polling or pagination, and
+Stdin for processes on pipes, runner bindings, automatic polling or pagination, and
 every other DreamLake API.
 
 ## Install and golden loop
@@ -149,6 +207,21 @@ evidence that is comparable with the TypeScript replay:
 ```sh
 DREAMLAKE_CONFORMANCE_EVIDENCE=go-evidence.jsonl go test -run TestConformance .
 ```
+
+`testdata/sandbox-pty-v1.json` is a byte copy of the shared terminal corpus, also
+checked by SHA-256. `TestPTYConformance` replays its 111 cases in the same way.
+In 7 of them the outcome differs from the TypeScript client; the requests do not.
+Each is listed and asserted in `pty_conformance_test.go`:
+
+| Reply | TypeScript | Go |
+| --- | --- | --- |
+| 2xx that is empty, HTML or truncated JSON (3) | returned as nothing or text | `invalid_response` |
+| `terminal` with a string for a number (1) | returned | returned by `JSON`; `Decode` gives `ErrUnexpectedShape` |
+| Non-2xx that is not JSON (1) | `api_error` | `request_failed` |
+| Error code nested in an object (2) | code and retry hint exposed | `request_failed` |
+
+Like the TypeScript client, this one does not check that a reply has the operation
+ID that was sent.
 
 ## License
 
