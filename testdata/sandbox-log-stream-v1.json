@@ -1,0 +1,1650 @@
+{
+  "schemaVersion": 1,
+  "contract": "sandbox-log-stream-v1",
+  "source": "DreamLake sandbox cursor-page contract; no external SDK signature equivalence",
+  "namespace": "fixture",
+  "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "processId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "cases": [
+    {
+      "name": "drain-final-tail-before-end",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "4g=="
+                }
+              ],
+              "nextCursor": "1",
+              "hasMore": true,
+              "truncated": false
+            }
+          },
+          "status": 200
+        },
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "gqw="
+                },
+                {
+                  "stream": "stderr",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "2",
+              "hasMore": true,
+              "truncated": false
+            }
+          },
+          "status": 200
+        },
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "3",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          },
+          {
+            "cursor": "1",
+            "waitMs": 0
+          },
+          {
+            "cursor": "2",
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0,
+          1,
+          2
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 3,
+          "cursor": "3",
+          "state": "exited"
+        }
+      }
+    },
+    {
+      "name": "pty-bytes-remain-merged",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": {
+                "mode": "pty",
+                "initialCols": 80,
+                "initialRows": 24
+              },
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "pty",
+                  "data": "GwBbAA=="
+                }
+              ],
+              "nextCursor": "pty-end",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 1,
+          "cursor": "pty-end",
+          "state": "exited"
+        }
+      }
+    },
+    {
+      "name": "unknown-is-not-eof",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "unknown",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "same",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        },
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "end",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          },
+          {
+            "cursor": "same",
+            "waitMs": 10000
+          }
+        ],
+        "yieldedReplies": [
+          0,
+          1
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 2,
+          "cursor": "end",
+          "state": "exited"
+        }
+      }
+    },
+    {
+      "name": "empty-same-cursor-is-valid",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10,
+        "cursor": "start"
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "start",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        },
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "start",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": "start",
+            "waitMs": 0
+          },
+          {
+            "cursor": "start",
+            "waitMs": 10000
+          }
+        ],
+        "yieldedReplies": [
+          0,
+          1
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 2,
+          "cursor": "start",
+          "state": "exited"
+        }
+      }
+    },
+    {
+      "name": "gap-stops-no-reset",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10,
+        "cursor": "start"
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "gap",
+              "reason": "fixture_reason"
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": "start",
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "gap",
+          "pages": 1,
+          "cursor": "start",
+          "state": "running"
+        }
+      }
+    },
+    {
+      "name": "unavailable-stops-no-reset",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10,
+        "cursor": "start"
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "unavailable",
+              "reason": "fixture_reason"
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": "start",
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "unavailable",
+          "pages": 1,
+          "cursor": "start",
+          "state": "running"
+        }
+      }
+    },
+    {
+      "name": "truncation-remains-visible",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "end",
+              "hasMore": false,
+              "truncated": true
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 1,
+          "cursor": "end",
+          "state": "exited"
+        }
+      }
+    },
+    {
+      "name": "page-budget-is-not-process-end",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 1
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "next",
+              "hasMore": true,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "page_limit",
+          "pages": 1,
+          "cursor": "next",
+          "state": "running"
+        }
+      }
+    },
+    {
+      "name": "terminal-leader-exited",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "end",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 1,
+          "cursor": "end",
+          "state": "exited"
+        }
+      }
+    },
+    {
+      "name": "terminal-leader-cancelled",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "cancelled",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "end",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 1,
+          "cursor": "end",
+          "state": "cancelled"
+        }
+      }
+    },
+    {
+      "name": "terminal-leader-timed_out",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "timed_out",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "end",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 1,
+          "cursor": "end",
+          "state": "timed_out"
+        }
+      }
+    },
+    {
+      "name": "terminal-leader-failed",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "failed",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "end",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 1,
+          "cursor": "end",
+          "state": "failed"
+        }
+      }
+    },
+    {
+      "name": "terminal-leader-not_launched",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "not_launched",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "end",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "end": {
+          "reason": "terminal",
+          "pages": 1,
+          "cursor": "end",
+          "state": "not_launched"
+        }
+      }
+    },
+    {
+      "name": "http-refusal",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "status": 403,
+          "json": {
+            "error": "sandbox_access_denied"
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "http",
+          "status": 403,
+          "code": "sandbox_access_denied"
+        }
+      }
+    },
+    {
+      "name": "lost-response",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "failure": "lost"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "transport"
+        }
+      }
+    },
+    {
+      "name": "foreign-process",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "foreign-sandbox",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "unknown-state",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "done",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "bad-generation",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1.5,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "empty-cursor",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "extra-output-key",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false,
+              "extra": true
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "wrong-encoding",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "utf8",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "nonboolean-hasMore",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": "false",
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "bad-chunk-base64",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "Zh=="
+                }
+              ],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "unknown-chunk-stream",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "other",
+                  "data": "Zg=="
+                }
+              ],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "generation-change",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10
+      },
+      "replies": [
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": true,
+              "truncated": false
+            }
+          },
+          "status": 200
+        },
+        {
+          "json": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 2,
+              "state": "running",
+              "reason": null,
+              "exitCode": null,
+              "signal": null,
+              "timeoutSeconds": 600,
+              "terminal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true,
+              "createdAt": "2026-12-25T00:00:00.000Z",
+              "dispatchedAt": "2026-12-25T00:00:00.000Z",
+              "terminalAt": null
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "one",
+              "hasMore": false,
+              "truncated": false
+            }
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "cursor": null,
+            "waitMs": 0
+          },
+          {
+            "cursor": "one",
+            "waitMs": 0
+          }
+        ],
+        "yieldedReplies": [
+          0
+        ],
+        "error": {
+          "kind": "response"
+        }
+      }
+    },
+    {
+      "name": "zero-total",
+      "query": {
+        "totalTimeoutMs": 0,
+        "maxPages": 10
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "over-total",
+      "query": {
+        "totalTimeoutMs": 300001,
+        "maxPages": 10
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "fraction-total",
+      "query": {
+        "totalTimeoutMs": 1.5,
+        "maxPages": 10
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "zero-pages",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 0
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "over-pages",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 1001
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "fraction-pages",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 1.5
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "extra-query",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10,
+        "waitMs": 1
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "empty-initial-cursor",
+      "query": {
+        "totalTimeoutMs": 60000,
+        "maxPages": 10,
+        "cursor": ""
+      },
+      "replies": [],
+      "expect": {
+        "requests": [],
+        "yieldedReplies": [],
+        "error": {
+          "kind": "not_sent"
+        }
+      }
+    }
+  ]
+}
