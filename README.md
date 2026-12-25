@@ -3,6 +3,8 @@
 A Go client for DreamLake sandboxes. It covers the thirteen operations of the
 `sandbox-pipe-v1` contract and uses only the standard library. Version `v0.2.0`
 adds [terminal byte input and resize](#terminals), for fifteen operations.
+The `v0.3.0` release adds [bounded log iteration](#bounded-log-iteration) over
+the existing log operation.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -154,23 +156,25 @@ request ID. A new ID can run the command twice.
 
 ## Not covered
 
-Stdin for processes on pipes, runner bindings, automatic polling or pagination, and
-every other DreamLake API.
+Stdin for processes on pipes, runner bindings, automatic pagination outside
+`StreamLogs`, and every other DreamLake API.
 
 ## Install and golden loop
 
 In an existing Go module, install the reviewed public source by exact revision:
 
 ```sh
-go get github.com/dreamlake-ai/dreamlake-go@77bdddb5ef147db5e4a85a12a518d87f65de266a
+go get github.com/dreamlake-ai/dreamlake-go@92e6ee437a00f0d8a463207fc85776ada5be6bcc
 go list -m github.com/dreamlake-ai/dreamlake-go
 ```
 
-The first command resolves that revision to a Go pseudo-version. To install the
-published version:
+The first command resolves that revision to a Go pseudo-version and includes
+`StreamLogs`. The release target for these sources is `v0.3.0`; until that tag
+is published, use the exact revision above. After publication, the tagged
+installation is:
 
 ```sh
-go get github.com/dreamlake-ai/dreamlake-go@v0.2.0
+go get github.com/dreamlake-ai/dreamlake-go@v0.3.0
 ```
 
 For local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
@@ -229,11 +233,11 @@ ID that was sent.
 
 A malformed redirect Location can instead produce an `OutcomeUnknownError` before the SDK receives the response; it is never followed or retried. JSON input integers accept whole-number decimal and exponent spellings (such as `1.0` and `1e3`) within JavaScript’s safe integer range; outgoing bodies use canonical integer notation.
 
-## Bounded log iteration (source only)
+## Bounded log iteration
 
 `Processes.StreamLogs` adds a local pull iterator over the existing `Logs` GET.
-It is not a sixteenth wire operation and is not included in the release tags
-listed above. No process is started or cancelled by iteration.
+It is not a sixteenth wire operation. The exact source installation above
+includes it; `v0.2.0` does not. No process is started or cancelled by iteration.
 
 ```go
 stream, err := processes.StreamLogs(ctx, processID, dreamlake.LogStreamQuery{
