@@ -146,6 +146,12 @@ type TerminalOperation struct {
 	Status string `json:"status"`
 }
 
+// PipeOperation acknowledges queued bytes or EOF, not consumption or process exit.
+type PipeOperation struct {
+	ID     string `json:"id"`
+	Status string `json:"status"` // "accepted"
+}
+
 // UnresolvedProcess is a process that a stop did not confirm as ended.
 type UnresolvedProcess struct {
 	ID    string       `json:"id"`
@@ -240,6 +246,11 @@ type (
 		Process   Process           `json:"process"`
 		Operation TerminalOperation `json:"operation"`
 	}
+	// PipeResult is the reply of WriteStdin and CloseStdin. JSON retains the raw object.
+	PipeResult struct {
+		Process   Process       `json:"process"`
+		Operation PipeOperation `json:"operation"`
+	}
 	// WaitResult is the reply of Wait. TimedOut is about the wait, not the process.
 	WaitResult struct {
 		Process  Process `json:"process"`
@@ -293,6 +304,20 @@ type (
 		// as base64.StdEncoding.EncodeToString writes it. There is no end of
 		// input operation: 0x04 is a program-dependent control byte, not an EOF guarantee.
 		DataBase64 string
+	}
+	// PipeWriteInput queues raw bytes to an existing ordinary pipe process.
+	PipeWriteInput struct {
+		Generation int64
+		// OperationID is caller-owned. Bytes and EOF share one retained ID space;
+		// changing content conflicts, and a new ID can duplicate an unknown write.
+		OperationID string
+		// Canonical padded standard base64 of 1 to 16384 bytes.
+		DataBase64 string
+	}
+	// PipeCloseInput queues EOF after preceding bytes; it never cancels the process.
+	PipeCloseInput struct {
+		Generation  int64
+		OperationID string
 	}
 	// TerminalResizeInput is a new current size for a process's terminal.
 	TerminalResizeInput struct {
@@ -551,6 +576,35 @@ func (p *Processes) Cancel(ctx context.Context, processID string, options *Reque
 // the same input with the same OperationID refers to the same operation.
 func (p *Processes) WriteTerminal(ctx context.Context, processID string, input TerminalWriteInput, options *RequestOptions) (*Response[TerminalResult], error) {
 	return p.terminal(ctx, processID, "write", input.body, options)
+}
+
+// WriteStdin queues bytes to an existing ordinary pipe process, never a PTY.
+// One POST, no retry or ID generation. An unknown outcome must not be resent
+// under a new identity. Acceptance is not proof that the bytes were consumed.
+func (p *Processes) WriteStdin(ctx context.Context, processID string, input PipeWriteInput, options *RequestOptions) (*Response[PipeResult], error) {
+	return p.pipeInput(ctx, processID, "write", input.body, options)
+}
+
+// CloseStdin queues EOF; await write acknowledgements first when order matters.
+// It does not wait for exit, cancel remotely, or recover an unknown operation.
+func (p *Processes) CloseStdin(ctx context.Context, processID string, input PipeCloseInput, options *RequestOptions) (*Response[PipeResult], error) {
+	return p.pipeInput(ctx, processID, "close", input.body, options)
+}
+
+func (p *Processes) pipeInput(ctx context.Context, processID, action string, encode func() ([]byte, error), options *RequestOptions) (*Response[PipeResult], error) {
+	path, err := p.at(processID)
+	if err != nil {
+		return nil, err
+	}
+	body, err := encode()
+	if err != nil {
+		return nil, err
+	}
+	timeout, err := options.timeout(0)
+	if err != nil {
+		return nil, err
+	}
+	return send[PipeResult](ctx, p.client, request{method: "POST", path: path + "/stdin/" + action, body: body, timeoutMs: timeout})
 }
 
 // ResizeTerminal changes the current terminal size. The process record keeps
@@ -838,6 +892,21 @@ func (in TerminalWriteInput) body() ([]byte, error) {
 	return append(appendString(append(b, `"dataBase64":`...), in.DataBase64), '}'), nil
 }
 
+func (in PipeWriteInput) body() ([]byte, error) {
+	// The ordinary pipe byte grammar is exactly the terminal byte grammar.
+	return (TerminalWriteInput{Generation: in.Generation, OperationID: in.OperationID, DataBase64: in.DataBase64}).body()
+}
+
+func (in PipeCloseInput) body() ([]byte, error) {
+	b, err := operation(in.Generation, in.OperationID)
+	if err != nil {
+		return nil, err
+	}
+	// operation leaves a comma for fields that follow; EOF has no data field.
+	b[len(b)-1] = '}'
+	return b, nil
+}
+
 func (in TerminalResizeInput) body() ([]byte, error) {
 	b, err := operation(in.Generation, in.OperationID)
 	if err != nil {
@@ -1084,6 +1153,27 @@ func (in *TerminalWriteInput) UnmarshalJSON(data []byte) error {
 		Generation:  whole[int64](o, "generation", "generation"),
 		OperationID: text(o, "operationId", "operationId"),
 		DataBase64:  text(o, "dataBase64", "dataBase64"),
+	})
+}
+
+// UnmarshalJSON refuses unknown fields, null and wrong types without partial replacement.
+// Required zero/missing values and semantic bounds are refused by WriteStdin.
+func (in *PipeWriteInput) UnmarshalJSON(data []byte) error {
+	o := readObject(data, "pipe write input", "generation", "operationId", "dataBase64")
+	return store(o, in, PipeWriteInput{
+		Generation:  whole[int64](o, "generation", "generation"),
+		OperationID: text(o, "operationId", "operationId"),
+		DataBase64:  text(o, "dataBase64", "dataBase64"),
+	})
+}
+
+// UnmarshalJSON refuses unknown fields, null and wrong types without partial replacement.
+// Required zero/missing values and semantic bounds are refused by CloseStdin.
+func (in *PipeCloseInput) UnmarshalJSON(data []byte) error {
+	o := readObject(data, "pipe close input", "generation", "operationId")
+	return store(o, in, PipeCloseInput{
+		Generation:  whole[int64](o, "generation", "generation"),
+		OperationID: text(o, "operationId", "operationId"),
 	})
 }
 
