@@ -6,11 +6,11 @@ adds [terminal byte input and resize](#terminals), for fifteen operations.
 The `v0.3.0` release adds [bounded log iteration](#bounded-log-iteration) over
 the existing log operation. The `v0.4.0` tag adds
 [file references and byte ranges](#resource-references-and-ranges-v040),
-for sixteen wire operations. The current source adds
-[pipe byte input and EOF](#pipe-input-source-only), for eighteen; these two
-methods are not part of the `v0.4.0` release. Source also adds
-[bounded `Run`](#bounded-run-source-only) over existing start/log operations;
-it adds no wire operation and is not in a tagged release.
+for sixteen wire operations. The `v0.5.0` release candidate combines
+[pipe byte input and EOF](#pipe-input-v050-candidate), for eighteen, with
+[bounded `Run`](#bounded-run-v050-candidate) over existing start/log operations.
+`Run` adds no wire operation. These three methods are not part of `v0.4.0`;
+`v0.5.0` is not yet published or qualified through a fresh public installation.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -41,7 +41,7 @@ started, err := reply.Decode()
 | Family | Methods |
 | --- | --- |
 | `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) |
-| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (source only) `CloseStdin` (source only) `Run` (source only) |
+| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (v0.5.0 candidate) `CloseStdin` (v0.5.0 candidate) `Run` (v0.5.0 candidate) |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
 store them as JSON; call `Validate` after reading one.
@@ -183,6 +183,43 @@ unknown-revision 404 before any installed tests. That attempt remains closed;
 a fresh successor passed after public proxy and checksum records became
 available. The earlier `v0.3.0` public installation remains unqualified after
 404 responses. Tag existence alone does not establish public availability.
+
+### v0.5.0 candidate: installed Gold Loop plan
+
+The following is a **pending qualification plan**, not evidence that `v0.5.0`
+is available. Run it only after the reviewed release commit is tagged and the
+public proxy and checksum database resolve that exact tag. Use a fresh consumer
+directory and fresh module/build caches. Keep standard checksum verification
+enabled; do not use a `replace`, vendor tree, private module bypass or a source
+checkout fallback. The installed module must match the reviewed release source.
+
+```sh
+go mod init example.invalid/dreamlake-v050-check
+export GOPROXY=https://proxy.golang.org,direct GOSUMDB=sum.golang.org
+export GONOSUMDB= GOPRIVATE= GONOPROXY= GOENV=off GOWORK=off GOTOOLCHAIN=local
+export GOPATH="$PWD/go" GOMODCACHE="$PWD/modcache" GOCACHE="$PWD/buildcache"
+go get github.com/dreamlake-ai/dreamlake-go@v0.5.0
+go list -m -json github.com/dreamlake-ai/dreamlake-go
+go mod verify
+go test -race -count=1 -timeout=30s -run '^(TestGoldenLoop|TestPipeInputWriteAcknowledgementBeforeEOFAndExplicitRepeat|TestRunSnapshotBeforeDispatch)$' github.com/dreamlake-ai/dreamlake-go
+```
+
+Require `Version` to be `v0.5.0`, no `Replace`, and verified module/go.mod
+checksums before the tests. This credential-free installed Gold Loop first
+checks an invalid ID with zero HTTP, then local capability discovery. It also
+checks write acknowledgement before EOF, an explicit identical write repeat,
+and one `Run` start followed by terminal logs with an invocation snapshot.
+All HTTP is served by localhost fixtures; argv strings are never executed.
+The fixtures join their clients and servers. A passing loop establishes these
+installed SDK behaviors, not host execution or provider qualification.
+
+The release gate separately retains the unchanged 84-case stdin and 64-case
+Run corpora and their native controls. Source evidence includes 118 stdin
+cases and 196 Run/neighbor cases, retained as separate evidence sets rather
+than a new combined run.
+Normal and race runs of the same cases are not distinct coverage. A failed
+download or unknown result closes that attempt; do not bypass checksums or
+repeat an installation automatically.
 
 For local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
 
@@ -391,13 +428,14 @@ pins matching the tagged source. These generated local fixtures establish
 installed resource behavior, not live host/provider qualification.
 
 
-## Pipe input (source only)
+## Pipe input (v0.5.0 candidate)
 
 `Processes.WriteStdin` and `Processes.CloseStdin` target an existing piped
 process. They use the reviewed backend PR [3130](https://github.com/dreamlake-ai/dreamlake-workspace/pull/3130)
-contract at `8b820054f504c7cf826e95bc214d5edd113f2430`. This is source support;
-these methods have no release, installed SDK, deployed endpoint, or live-host
-qualification claim. The `v0.4.0` installation above remains unchanged.
+contract at `8b820054f504c7cf826e95bc214d5edd113f2430`. These methods are in
+the `v0.5.0` source candidate. Publication and fresh installed qualification
+are pending; this candidate makes no deployed-endpoint or live-host claim.
+The `v0.4.0` installation above remains unchanged.
 
 ```go
 write, err := processes.WriteStdin(ctx, processID, dreamlake.PipeWriteInput{
@@ -455,7 +493,7 @@ typed response views, all eight fixed codes, explicit repeats, ACK-before-EOF,
 caller deadlines and HTTP/2 no-replay. These generated local checks do not
 qualify a real provider or host. All earlier corpus files remain unchanged.
 
-## Bounded Run (source only)
+## Bounded Run (v0.5.0 candidate)
 
 `Run` sends one explicit start, then observes sequential logs. Pass literal argv,
 not a shell command string. All three local limits are required:
