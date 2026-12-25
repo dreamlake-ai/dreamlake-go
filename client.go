@@ -160,12 +160,14 @@ func (c *Client) do(ctx context.Context, r request) ([]byte, error) {
 
 	res, err := c.http.Do(req)
 	if err != nil {
+		observeLogStreamFailure(ctx, err)
 		return nil, unknownOutcome(ctx, limited, err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode >= 200 && res.StatusCode < 300 {
 		content, err := io.ReadAll(res.Body)
 		if err != nil {
+			observeLogStreamFailure(ctx, err)
 			return nil, unknownOutcome(ctx, limited, err)
 		}
 		content, ok := jsonObject(content)
@@ -176,6 +178,7 @@ func (c *Client) do(ctx context.Context, r request) ([]byte, error) {
 	}
 	content, err := io.ReadAll(io.LimitReader(res.Body, maxErrorBytes+1))
 	if err != nil {
+		observeLogStreamFailure(ctx, err)
 		return nil, unknownOutcome(ctx, limited, err)
 	}
 	return nil, &HTTPError{Status: res.StatusCode, Code: errorCode(content)}

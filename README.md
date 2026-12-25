@@ -228,3 +228,77 @@ ID that was sent.
 [MIT](LICENSE)
 
 A malformed redirect Location can instead produce an `OutcomeUnknownError` before the SDK receives the response; it is never followed or retried. JSON input integers accept whole-number decimal and exponent spellings (such as `1.0` and `1e3`) within JavaScript’s safe integer range; outgoing bodies use canonical integer notation.
+
+## Bounded log iteration (source only)
+
+`Processes.StreamLogs` adds a local pull iterator over the existing `Logs` GET.
+It is not a sixteenth wire operation and is not included in the release tags
+listed above. No process is started or cancelled by iteration.
+
+```go
+stream, err := processes.StreamLogs(ctx, processID, dreamlake.LogStreamQuery{
+    TotalTimeoutMs: 60_000, MaxPages: 100,
+}, nil)
+if err != nil { return err }
+defer stream.Close()
+for stream.Next() {
+    rawPage := stream.Page().JSON() // unchanged JSON bytes; decode chunks separately
+    _ = rawPage
+}
+if err := stream.Err(); err != nil { return err }
+end := stream.End() // nil after an early Close or an error
+_ = end
+```
+
+Construction checks and copies controls without HTTP. The monotonic budget
+starts on the first `Next` and includes consumer pauses. `TotalTimeoutMs` is
+1–300000, `MaxPages` is 1–1000, and optional `Cursor` is opaque, nonempty and at
+most 256 UTF-16 units. Portable JSON input uses `totalTimeoutMs`, `maxPages` and
+`cursor`; unknown fields are refused. `RequestOptions` is unchanged.
+
+Each `Next` makes at most one SDK `Logs` call. There is no prefetch, output
+accumulation, channel producer, SDK retry or cursor reset. It drains `hasMore`
+with zero server wait, then uses at most 10 seconds of server wait within the
+remaining budget and usual transport allowance. Immediate drained responses
+are paced to 100ms, counting request and consumer time.
+
+Unlike ordinary `Logs`, this iterator checks the exact process/sandbox,
+stable generation, state and closed output/chunk envelope before yielding.
+Other process metadata remains forward-compatible. Malformed control fields
+give `ErrLogStreamResponseInvalid`; HTTP and transport errors keep their existing
+types and sanitized values. The raw response and binary PTY chunk boundaries
+are preserved. Changing decoded data or returned summary pointers cannot change
+future reads.
+
+`End` reports `terminal`, `page_limit`, `deadline`, `gap` or `unavailable`, with
+pages, cursor and last state. Terminal output is drained first. Gap/unavailable
+is yielded once and stops without reset. Empty output, literal `unknown` state
+or a repeated cursor alone does not mean EOF. A page/time limit does not mean
+the process completed, and a terminal leader does not prove its descendants
+ended. An error or early `Close` does not fabricate a successful end summary.
+
+The iterator is single-consumer. Cancel its supplied context to interrupt a
+held `Next`, then wait for `Next` to return. Call `Close` between advances;
+concurrent `Close`/`Next` is unsupported. Caller cancellation or an earlier
+caller/request deadline remains an error. A failed read gives
+`End.Reason == "deadline"` only when the transport preserves the iterator's
+exact private deadline cause; intrinsic or obscured failures remain errors,
+even when cleanup outlasts the total budget. Late successful output is discarded.
+This does not recover an unknowable first cause from arbitrary transport hooks.
+Local cancellation never
+sends remote cancel. Existing net/http GET retry behavior and caller dial/TLS
+hook limitations still apply: this is not a hard wall-time or pooled-transport
+shutdown guarantee. Successful HTTP bodies remain unbounded as documented above.
+
+`testdata/sandbox-log-stream-v1.json` is the exact 34-case portable corpus,
+SHA-256 `6793372c4954e025b4505c3ac153a0f0c51e39631e8c2cfc2d4a24cdda26b394`.
+`TestLogStreamPortableCorpus` exercises the public iterator over localhost HTTP
+and retains one inherited error-dialect difference: HTTP403 string code
+`sandbox_access_denied` is outside Go's existing allowlist and becomes
+`request_failed`; TypeScript retains the original code. All request/page/end
+expectations are unchanged. The actual Go transcript is therefore **not** the
+TypeScript transcript hash. Set `DREAMLAKE_LOG_STREAM_EVIDENCE` to a task-local
+path to write actual case hashes and a separate `.trace.json` of generated
+requests, replies, pages and outcomes. Additional local tests cover held-body
+cancellation, deadline distinctions, consumer pauses, input snapshots and early
+close. These tests do not establish deployed host/provider behavior.
