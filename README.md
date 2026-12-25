@@ -163,20 +163,22 @@ Stdin for processes on pipes, runner bindings, automatic pagination outside
 
 ## Install and golden loop
 
-The `v0.4.0` tag includes `ReadResource` and bounded log iteration. Public
-installation is not yet qualified: the recorded fresh install resolved the tag
-through Git, then failed checksum-database verification with an unknown-revision
-404. The installation command to use once public module availability is restored is:
+The `v0.4.0` tag includes `ReadResource` and bounded log iteration. A fresh
+public-module installation passed on December 25, 2026, with standard Go proxy
+and checksum verification enabled. Its 174 resource cases passed under the race
+detector in an isolated external consumer:
 
 ```sh
 go get github.com/dreamlake-ai/dreamlake-go@v0.4.0
 go list -m github.com/dreamlake-ai/dreamlake-go
 ```
 
-Keep normal Go checksum verification enabled. The failed `v0.4.0` install did
-not reach installed tests. The earlier `v0.3.0` public installation was also
-unqualified after 404 responses. Repository visibility and tag existence alone
-do not establish public module availability.
+Keep normal Go checksum verification enabled. The first `v0.4.0` install
+resolved the tag through Git but failed checksum verification with an
+unknown-revision 404 before any installed tests. That attempt remains closed;
+a fresh successor passed after public proxy and checksum records became
+available. The earlier `v0.3.0` public installation remains unqualified after
+404 responses. Tag existence alone does not establish public availability.
 
 For local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
 
@@ -312,7 +314,7 @@ close. These tests do not establish deployed host/provider behavior.
 ## Resource references and ranges (v0.4.0)
 
 `Sandboxes.ReadResource` adds one read-only POST operation in the
-`v0.4.0` tag. A successful tagged-module installation is not yet qualified. It observes an exported host
+`v0.4.0` tag. Its fresh public-module resource qualification passed. It observes an exported host
 resource relative to the selected sandbox's current cwd; it does not start a
 process, grant access, change consent or establish a clean/private filesystem.
 The backend checks current owner, generation, host and export authority on each
@@ -379,5 +381,7 @@ bound local HTTP work, not remote completion or a hard wall-clock cleanup bound.
 POST/path/body/byte bounds, zero-request input refusals, responses and native
 error dialects. Native controls cover held-body cancellation, caller/request
 deadlines, snapshotting before dial, lost responses, redirects and ordinary
-response decoding. These are generated local fixtures, not installed-release
-or live host/provider qualification.
+response decoding. All 155 corpus cases and 19 native cases also passed under
+`-race` against a fresh public `v0.4.0` installation, with all 17 module file
+pins matching the tagged source. These generated local fixtures establish
+installed resource behavior, not live host/provider qualification.
