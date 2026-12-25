@@ -4,8 +4,8 @@ A Go client for DreamLake sandboxes. It covers the thirteen operations of the
 `sandbox-pipe-v1` contract and uses only the standard library. Version `v0.2.0`
 adds [terminal byte input and resize](#terminals), for fifteen operations.
 The `v0.3.0` release adds [bounded log iteration](#bounded-log-iteration) over
-the existing log operation. The proposed `v0.4.0` release adds
-[file references and byte ranges](#resource-references-and-ranges-proposed-v040),
+the existing log operation. The `v0.4.0` tag adds
+[file references and byte ranges](#resource-references-and-ranges-v040),
 for sixteen wire operations.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
@@ -36,7 +36,7 @@ started, err := reply.Decode()
 
 | Family | Methods |
 | --- | --- |
-| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (proposed v0.4.0) |
+| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) |
 | `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
@@ -163,20 +163,20 @@ Stdin for processes on pipes, runner bindings, automatic pagination outside
 
 ## Install and golden loop
 
-The proposed next additive release is `v0.4.0`, including `ReadResource` and
-bounded log iteration. The intended installation command after its annotated
-tag is published and public module qualification succeeds is:
+The `v0.4.0` tag includes `ReadResource` and bounded log iteration. Public
+installation is not yet qualified: the recorded fresh install resolved the tag
+through Git, then failed checksum-database verification with an unknown-revision
+404. The installation command to use once public module availability is restored is:
 
 ```sh
 go get github.com/dreamlake-ai/dreamlake-go@v0.4.0
 go list -m github.com/dreamlake-ai/dreamlake-go
 ```
 
-This is a release candidate; public installation is not yet qualified. The
-`v0.3.0` tag exists on GitHub, but recorded public proxy and checksum-database
-lookups returned 404, so installation remains unqualified. Keep normal Go
-checksum verification enabled. Repository visibility alone does not establish
-public module availability.
+Keep normal Go checksum verification enabled. The failed `v0.4.0` install did
+not reach installed tests. The earlier `v0.3.0` public installation was also
+unqualified after 404 responses. Repository visibility and tag existence alone
+do not establish public module availability.
 
 For local development, use `go mod edit -replace=github.com/dreamlake-ai/dreamlake-go=/absolute/path/to/dreamlake-go`.
 
@@ -309,10 +309,10 @@ cancellation, deadline distinctions, consumer pauses, input snapshots and early
 close. These tests do not establish deployed host/provider behavior.
 
 
-## Resource references and ranges (proposed v0.4.0)
+## Resource references and ranges (v0.4.0)
 
-`Sandboxes.ReadResource` adds one read-only POST operation for the proposed
-`v0.4.0` release. A successful tagged-module installation is not yet qualified. It observes an exported host
+`Sandboxes.ReadResource` adds one read-only POST operation in the
+`v0.4.0` tag. A successful tagged-module installation is not yet qualified. It observes an exported host
 resource relative to the selected sandbox's current cwd; it does not start a
 process, grant access, change consent or establish a clean/private filesystem.
 The backend checks current owner, generation, host and export authority on each
