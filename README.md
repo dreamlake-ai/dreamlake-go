@@ -6,7 +6,9 @@ adds [terminal byte input and resize](#terminals), for fifteen operations.
 The `v0.3.0` release adds [bounded log iteration](#bounded-log-iteration) over
 the existing log operation. The `v0.4.0` tag adds
 [file references and byte ranges](#resource-references-and-ranges-v040),
-for sixteen wire operations.
+for sixteen wire operations. The current source adds
+[pipe byte input and EOF](#pipe-input-source-only), for eighteen; these two
+methods are not part of the `v0.4.0` release.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -37,7 +39,7 @@ started, err := reply.Decode()
 | Family | Methods |
 | --- | --- |
 | `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) |
-| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` |
+| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (source only) `CloseStdin` (source only) |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
 store them as JSON; call `Validate` after reading one.
@@ -141,7 +143,7 @@ request ID. A new ID can run the command twice.
     mutation is not sent again in that case.
   - over HTTP/2, a read that the server reported as not processed. Mutations
     use non-replayable readers even when their wire body is empty. A local
-    HTTP/2 REFUSED_STREAM fixture tests all seven mutation operations.
+    HTTP/2 REFUSED_STREAM fixture tests the seven released mutation operations and both new pipe mutations.
 - `HTTPClient` is borrowed. Its `Transport` and `Timeout` apply, and its cookie
   jar and redirect policy do not. Only nil or a standard `*http.Transport` is
   accepted; opaque RoundTrippers are refused before network access. The SDK
@@ -158,7 +160,7 @@ request ID. A new ID can run the command twice.
 
 ## Not covered
 
-Stdin for processes on pipes, runner bindings, automatic pagination outside
+Runner bindings, automatic pagination outside
 `StreamLogs`, and every other DreamLake API.
 
 ## Install and golden loop
@@ -385,3 +387,68 @@ response decoding. All 155 corpus cases and 19 native cases also passed under
 `-race` against a fresh public `v0.4.0` installation, with all 17 module file
 pins matching the tagged source. These generated local fixtures establish
 installed resource behavior, not live host/provider qualification.
+
+
+## Pipe input (source only)
+
+`Processes.WriteStdin` and `Processes.CloseStdin` target an existing piped
+process. They use the reviewed backend PR [3130](https://github.com/dreamlake-ai/dreamlake-workspace/pull/3130)
+contract at `8b820054f504c7cf826e95bc214d5edd113f2430`. This is source support;
+these methods have no release, installed SDK, deployed endpoint, or live-host
+qualification claim. The `v0.4.0` installation above remains unchanged.
+
+```go
+write, err := processes.WriteStdin(ctx, processID, dreamlake.PipeWriteInput{
+    Generation: 1,
+    OperationID: "input-1",
+    DataBase64: "aGVsbG8K", // hello followed by LF
+}, nil)
+if err != nil {
+    return err // do not proceed to EOF after an unknown write outcome
+}
+_ = write.JSON() // inspect the queued acknowledgement
+_, err = processes.CloseStdin(ctx, processID, dreamlake.PipeCloseInput{
+    Generation: 1,
+    OperationID: "eof-1",
+}, nil)
+```
+
+Await the write acknowledgement before requesting EOF if ordering matters.
+An accepted write means queued bytes, and accepted close means queued EOF;
+neither proves consumption, process exit, nor durable storage. These methods
+never create a process or generation, infer IDs, fall back to terminal input,
+retry, or cancel a process. An explicit same-ID repeat is only useful while
+the original daemon retains that operation. An unknown outcome must not be
+retried with a new ID. A conflicting payload under the same ID is refused.
+
+Both IDs are lowercase 64-character hexadecimal. Generation is an integer
+from 1 through 9007199254740991. Operation IDs match
+`[A-Za-z0-9][A-Za-z0-9._:-]{0,127}`. A write contains 1–16384 decoded bytes
+using canonical padded standard base64; CR, LF, whitespace, URL-safe and
+noncanonical encodings are refused. There is no text encoding or newline
+conversion. Portable input decoders reject extra fields, nulls and wrong
+types; finite integral JSON numbers such as `1.0` and `1e0` are accepted.
+Missing required fields and invalid native zero values are refused before HTTP.
+A decoder failure leaves an existing input value unchanged.
+
+Each call uses the existing one-POST transport. Cancellation before dispatch
+is `NotSentError`; after dispatch, cancellation, timeout or a lost reply is
+`OutcomeUnknownError`. `errors.Is` retains known context cancellation/deadline
+causes. There is no rollback or automatic resend, including HTTP/2
+REFUSED_STREAM. Existing fixed error codes and the eight reviewed stdin codes
+are preserved; arbitrary or nested error text is sanitized to `request_failed`.
+
+`Response[PipeResult].JSON()` preserves the successful JSON object exactly.
+`Decode()` remains the existing optional typed view, not closed validation:
+unknown/missing fields are tolerated and incompatible types return
+`ErrUnexpectedShape`. In the two corpus responses containing generation
+`1.0`, raw success is preserved while the optional `int64` view rejects that
+spelling. Input whole-number normalization still succeeds.
+
+`testdata/sandbox-pipe-input-v1.json` is the byte-identical 84-case portable
+corpus (SHA-256 `2e962a105722598de167dc2c63c1ccfc58ab2dd26679bb75a472c32b7d6eff69`).
+Public local HTTP replay checks exact request fields/identities, byte limits,
+refusals, cancellation and unknown outcomes. Native controls exercise raw and
+typed response views, all eight fixed codes, explicit repeats, ACK-before-EOF,
+caller deadlines and HTTP/2 no-replay. These generated local checks do not
+qualify a real provider or host. All earlier corpus files remain unchanged.
