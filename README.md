@@ -6,11 +6,13 @@ adds [terminal byte input and resize](#terminals), for fifteen operations.
 The `v0.3.0` release adds [bounded log iteration](#bounded-log-iteration) over
 the existing log operation. The `v0.4.0` tag adds
 [file references and byte ranges](#resource-references-and-ranges-v040),
-for sixteen wire operations. The `v0.5.0` release candidate combines
-[pipe byte input and EOF](#pipe-input-v050-candidate), for eighteen, with
-[bounded `Run`](#bounded-run-v050-candidate) over existing start/log operations.
-`Run` adds no wire operation. These three methods are not part of `v0.4.0`;
-`v0.5.0` is not yet published or qualified through a fresh public installation.
+for sixteen wire operations. The `v0.5.0` release combines
+[pipe byte input and EOF](#pipe-input-v050), for eighteen, with
+[bounded `Run`](#bounded-run-v050) over existing start/log operations.
+`Run` adds no wire operation. These three methods are not part of `v0.4.0`.
+A fresh public `v0.5.0` installation is qualified with standard Go proxy and
+signed checksum verification; this is generated local evidence, not a live-host
+or provider test.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -41,7 +43,7 @@ started, err := reply.Decode()
 | Family | Methods |
 | --- | --- |
 | `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) |
-| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (v0.5.0 candidate) `CloseStdin` (v0.5.0 candidate) `Run` (v0.5.0 candidate) |
+| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (v0.5.0) `CloseStdin` (v0.5.0) `Run` (v0.5.0) |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
 store them as JSON; call `Validate` after reading one.
@@ -184,12 +186,18 @@ a fresh successor passed after public proxy and checksum records became
 available. The earlier `v0.3.0` public installation remains unqualified after
 404 responses. Tag existence alone does not establish public availability.
 
-### v0.5.0 candidate: installed Gold Loop plan
+### v0.5.0: verified public installation and Gold Loop
 
-The following is a **pending qualification plan**, not evidence that `v0.5.0`
-is available. Run it only after the reviewed release commit is tagged and the
-public proxy and checksum database resolve that exact tag. Use a fresh consumer
-directory and fresh module/build caches. Keep standard checksum verification
+A fresh private consumer installed public `v0.5.0` on December 25, 2026, using
+the standard Go proxy and signed checksum database. All 22 module files matched
+release source [`8b635681`](https://github.com/dreamlake-ai/dreamlake-go/commit/8b635681335ce16e9325fce00fb145b8ab49e940).
+The installed stdin/Run suite passed 181 selected cases under the race detector;
+the three Gold Loop checks include one overlap, for 183 distinct cases overall.
+
+The initial proxy/checksum readiness check returned 404 and stopped before
+installation. That closed attempt is retained; a fresh successor passed after
+the public records became available. Use a fresh consumer directory and fresh
+module/build caches for the commands below. Keep standard checksum verification
 enabled; do not use a `replace`, vendor tree, private module bypass or a source
 checkout fallback. The installed module must match the reviewed release source.
 
@@ -428,14 +436,15 @@ pins matching the tagged source. These generated local fixtures establish
 installed resource behavior, not live host/provider qualification.
 
 
-## Pipe input (v0.5.0 candidate)
+## Pipe input (v0.5.0)
 
 `Processes.WriteStdin` and `Processes.CloseStdin` target an existing piped
 process. They use the reviewed backend PR [3130](https://github.com/dreamlake-ai/dreamlake-workspace/pull/3130)
-contract at `8b820054f504c7cf826e95bc214d5edd113f2430`. These methods are in
-the `v0.5.0` source candidate. Publication and fresh installed qualification
-are pending; this candidate makes no deployed-endpoint or live-host claim.
-The `v0.4.0` installation above remains unchanged.
+contract at `8b820054f504c7cf826e95bc214d5edd113f2430`. These methods are published
+in `v0.5.0` and passed fresh installed qualification against generated local HTTP
+fixtures. This does not establish live Go SDK host/provider support or replace
+checking the selected server and host capabilities. The historical `v0.4.0`
+installation above remains unchanged.
 
 ```go
 write, err := processes.WriteStdin(ctx, processID, dreamlake.PipeWriteInput{
@@ -493,7 +502,7 @@ typed response views, all eight fixed codes, explicit repeats, ACK-before-EOF,
 caller deadlines and HTTP/2 no-replay. These generated local checks do not
 qualify a real provider or host. All earlier corpus files remain unchanged.
 
-## Bounded Run (v0.5.0 candidate)
+## Bounded Run (v0.5.0)
 
 `Run` sends one explicit start, then observes sequential logs. Pass literal argv,
 not a shell command string. All three local limits are required:
@@ -558,5 +567,5 @@ After unknown start, keep the exact request ID and input; `Run` neither derives
 an ID nor retries. Explicit recovery via the same unchanged start is a separate
 caller action. With known identity use existing observation or cancellation
 methods explicitly. Local limits/errors never prove remote completion or child
-cleanup and never terminate the remote process. These source-only APIs were
+cleanup and never terminate the remote process. These installed SDK APIs were
 tested with local generated HTTP fixtures, not a live host/provider.
