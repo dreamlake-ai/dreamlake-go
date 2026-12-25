@@ -8,7 +8,9 @@ the existing log operation. The `v0.4.0` tag adds
 [file references and byte ranges](#resource-references-and-ranges-v040),
 for sixteen wire operations. The current source adds
 [pipe byte input and EOF](#pipe-input-source-only), for eighteen; these two
-methods are not part of the `v0.4.0` release.
+methods are not part of the `v0.4.0` release. Source also adds
+[bounded `Run`](#bounded-run-source-only) over existing start/log operations;
+it adds no wire operation and is not in a tagged release.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -39,7 +41,7 @@ started, err := reply.Decode()
 | Family | Methods |
 | --- | --- |
 | `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) |
-| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (source only) `CloseStdin` (source only) |
+| `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (source only) `CloseStdin` (source only) `Run` (source only) |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
 store them as JSON; call `Validate` after reading one.
@@ -452,3 +454,71 @@ refusals, cancellation and unknown outcomes. Native controls exercise raw and
 typed response views, all eight fixed codes, explicit repeats, ACK-before-EOF,
 caller deadlines and HTTP/2 no-replay. These generated local checks do not
 qualify a real provider or host. All earlier corpus files remain unchanged.
+
+## Bounded Run (source only)
+
+`Run` sends one explicit start, then observes sequential logs. Pass literal argv,
+not a shell command string. All three local limits are required:
+
+```go
+result, err := processes.Run(ctx, dreamlake.StartInput{
+    RequestID: "build-observe-42", Generation: 1,
+    Argv: []string{"go", "test", "./..."},
+}, dreamlake.RunLimits{
+    TotalTimeoutMs: 60000, MaxPages: 100, MaxOutputBytes: 1048576,
+}, nil)
+if err != nil {
+    var failed *dreamlake.RunError
+    if errors.As(err, &failed) {
+        // failed.Phase, Kind, optional Status and Progress are safe projections.
+        // A nil Process means no validated ACK, not no remote effect.
+    }
+    return err
+}
+for _, chunk := range result.Output.Chunks {
+    data, err := base64.StdEncoding.DecodeString(chunk.Data)
+    if err != nil { return err }
+    _ = data // preserve Stream and bytes; do not concatenate encoded strings
+}
+```
+
+`RunLimits` accepts total milliseconds 1–300000, pages 1–1000 and retained
+bytes 1–8388608. Its closed JSON decoder accepts whole literals such as `1.0`
+and `1e0`, refusing booleans, fractions, null and extra keys. Existing input
+integer decoders are unchanged. Inputs/options are snapshotted at call execution
+before the first request; concurrent mutation during that initial copy is a Go
+data race and is unsupported.
+
+Reasons are `terminal`, `deadline`, `page_limit`, `output_limit`, `unknown`,
+`gap` and `unavailable`. A nonzero exit is a terminal result. Complete means
+terminal and drained with no truncation on any observed page. Unknown is not
+terminal. Output remains ordered base64 chunks; it need not be UTF-8. A fetched
+page counts toward the page limit, but is retained only as a whole if it fits.
+On overflow the prior chunks/cursor remain unchanged; truncation stays sticky.
+At most 128 chunks per page are accepted. These are retained-output bounds,
+not bounds on the existing transport's JSON allocation.
+
+The monotonic local budget includes start, reads and quiet-page pauses; it does
+not replace `StartInput.TimeoutSeconds` on the host. Cleanup is joined and can
+outlast the budget. Earlier request/client timeouts and caller cancellation
+remain errors with safe context sentinel matching. Only positive own-deadline
+provenance can turn a transport failure into a `deadline` result; an intrinsic
+or obscured failure stays an error. Existing transport normalization can obscure
+its original cause, so no universal first-cause or hard-wall guarantee is made.
+Before a valid ACK, even own-budget expiry is a `RunError` with unknown start
+outcome. Fixed error diagnostics never retain raw causes, URL, response body,
+argv or env. Preflight failures use `NotSentError`.
+
+There is no SDK retry, implicit stdin/EOF, wait/cancel/delete call or background
+producer. Standard Go `http.Transport` can replay a headerless GET on a reused
+connection: the Go 1.27.5 local corpus observed one such extra GET, separately
+from the SDK dispatch count. Page limits bound SDK dispatches, not every physical
+request made by a borrowed standard transport. The partial-body loss control
+has one GET; neither loss case replays the start POST.
+
+After unknown start, keep the exact request ID and input; `Run` neither derives
+an ID nor retries. Explicit recovery via the same unchanged start is a separate
+caller action. With known identity use existing observation or cancellation
+methods explicitly. Local limits/errors never prove remote completion or child
+cleanup and never terminate the remote process. These source-only APIs were
+tested with local generated HTTP fixtures, not a live host/provider.

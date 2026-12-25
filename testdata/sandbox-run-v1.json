@@ -1,0 +1,6135 @@
+{
+  "schemaVersion": 1,
+  "contract": "sandbox-run-v1",
+  "namespace": "fixture",
+  "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "processId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "nativeTransportDialects": [
+    {
+      "runtime": "bun",
+      "case": "lost-read",
+      "extraGetRequests": 1
+    }
+  ],
+  "cases": [
+    {
+      "name": "literal-argv-binary",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-cancelled",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "cancelled",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "cancelled",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-timed_out",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "timed_out",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "timed_out",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-failed",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "failed",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "failed",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-not_launched",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "not_launched",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "not_launched",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "nonzero-exit-is-result",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 17,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 17,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "existing-start-created-false",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": false
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": false,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-start",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "unknown",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "unknown",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "unknown"
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-page",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "unknown",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "unknown",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "unknown"
+          }
+        }
+      }
+    },
+    {
+      "name": "gap",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "gap",
+              "reason": "fixture"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 1,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "gap"
+          }
+        }
+      }
+    },
+    {
+      "name": "unavailable",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "unavailable",
+              "reason": "fixture"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 1,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "unavailable"
+          }
+        }
+      }
+    },
+    {
+      "name": "truncated",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": true
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": true,
+              "complete": false
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "multi-page",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "c1",
+              "hasMore": true,
+              "truncated": false
+            }
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stderr",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "c2",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?cursor=c1&waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                },
+                {
+                  "stream": "stderr",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 4,
+              "pagesRead": 2,
+              "cursor": "c2",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "pty-binary",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        },
+        "terminal": {
+          "cols": 80,
+          "rows": 24
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "pty",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              },
+              "terminal": {
+                "cols": 80,
+                "rows": 24
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "pty",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-terminal",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "page-limit",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 1,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": true,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "page_limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "byte-overflow-first",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 1,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "output_limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "byte-exact-terminal",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 2
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "byte-exact-running",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 2
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": true,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "output_limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "byte-overflow-second",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 3
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "c1",
+              "hasMore": true,
+              "truncated": false
+            }
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?cursor=c1&waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 2,
+              "cursor": "c1",
+              "truncated": false,
+              "complete": false
+            },
+            "reason": "output_limit"
+          }
+        }
+      }
+    },
+    {
+      "name": "page-changed-id",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-invalid-sandboxId",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-invalid-generation",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 2,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-invalid-leaderTerminationConfirmed",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": "yes",
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-invalid-exitCode",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": true,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-invalid-descendantsMayRemain",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": false
+            },
+            "created": true
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-missing-created",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-extra",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true,
+            "extra": 1
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ack-array",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": []
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "page-invalid-generation",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 2,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "page-invalid-base64",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AB=="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "page-invalid-chunk-extra",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8=",
+                  "extra": true
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "page-invalid-union-extra",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false,
+              "extra": true
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "page-invalid-chunks129",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                },
+                {
+                  "stream": "stdout",
+                  "data": ""
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "response_invalid",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "limits-totalTimeoutMs-0",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 0,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-totalTimeoutMs-1",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 300001,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-totalTimeoutMs-2",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 1.5,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-totalTimeoutMs-3",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": true,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxPages-0",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 0,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxPages-1",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 1001,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxPages-2",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 1.5,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxPages-3",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": true,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxOutputBytes-0",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 0
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxOutputBytes-1",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 8388609
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxOutputBytes-2",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1.5
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-maxOutputBytes-3",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": true
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-extra",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024,
+        "extra": 1
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "limits-missing",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 1
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "input-extra",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        },
+        "extra": 1
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "input-empty-argv",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "start-http-403",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 403,
+          "body": {
+            "error": "private-fixture-error",
+            "token": "NEVER_RETAIN"
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "http",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          },
+          "status": 403
+        }
+      }
+    },
+    {
+      "name": "start-http-409",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 409,
+          "body": {
+            "error": "private-fixture-error",
+            "token": "NEVER_RETAIN"
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "http",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          },
+          "status": 409
+        }
+      }
+    },
+    {
+      "name": "start-http-503",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 503,
+          "body": {
+            "error": "private-fixture-error",
+            "token": "NEVER_RETAIN"
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "http",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          },
+          "status": 503
+        }
+      }
+    },
+    {
+      "name": "read-http",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 403,
+          "body": {
+            "error": "refused"
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "http",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          },
+          "status": 403
+        }
+      }
+    },
+    {
+      "name": "lost-start",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "lost"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "transport",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "lost-read",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "lost"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "transport",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "pre-abort",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "before",
+      "steps": [],
+      "expect": {
+        "requests": [],
+        "outcome": {
+          "kind": "not_sent"
+        }
+      }
+    },
+    {
+      "name": "abort-start",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "server",
+      "steps": [
+        {
+          "mode": "abort"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "start",
+          "failure": "cancelled",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": null,
+            "process": null,
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "abort-read",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "server",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "abort"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "cancelled",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "whole-float-limits",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 1.0,
+        "maxOutputBytes": 2e0
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "maximum-local-limits",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 300000,
+        "maxPages": 1000,
+        "maxOutputBytes": 8388608
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "quiet-empty-then-terminal",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [],
+              "nextCursor": "quiet",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "next",
+              "hasMore": false,
+              "truncated": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?cursor=quiet&waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "return",
+          "value": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "exited",
+              "exitCode": 0,
+              "signal": null,
+              "leaderTerminationConfirmed": true,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 2,
+              "cursor": "next",
+              "truncated": false,
+              "complete": true
+            },
+            "reason": "terminal"
+          }
+        }
+      }
+    },
+    {
+      "name": "read-http-after-page",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "status": "available",
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "nextCursor": "saved",
+              "hasMore": true,
+              "truncated": false
+            }
+          }
+        },
+        {
+          "mode": "json",
+          "status": 409,
+          "body": {
+            "error": "refused"
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?cursor=saved&waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "http",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [
+                {
+                  "stream": "stdout",
+                  "data": "AP8="
+                }
+              ],
+              "decodedBytes": 2,
+              "pagesRead": 1,
+              "cursor": "saved",
+              "truncated": false,
+              "complete": false
+            }
+          },
+          "status": 409
+        }
+      }
+    },
+    {
+      "name": "lost-read-body",
+      "input": {
+        "requestId": "run-fixture",
+        "generation": 1,
+        "argv": [
+          "printf",
+          "a; $(not-a-shell)"
+        ],
+        "env": {
+          "FIXTURE": "original"
+        }
+      },
+      "limits": {
+        "totalTimeoutMs": 2000,
+        "maxPages": 10,
+        "maxOutputBytes": 1024
+      },
+      "cancel": "never",
+      "steps": [
+        {
+          "mode": "json",
+          "status": 200,
+          "body": {
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "created": true
+          }
+        },
+        {
+          "mode": "lost_body"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes",
+            "body": {
+              "requestId": "run-fixture",
+              "generation": 1,
+              "argv": [
+                "printf",
+                "a; $(not-a-shell)"
+              ],
+              "env": {
+                "FIXTURE": "original"
+              }
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/namespaces/fixture/sandboxes/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/processes/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/logs?waitMs=0",
+            "body": null
+          }
+        ],
+        "outcome": {
+          "kind": "error",
+          "phase": "logs",
+          "failure": "transport",
+          "progress": {
+            "version": 1,
+            "requestId": "run-fixture",
+            "generation": 1,
+            "created": true,
+            "process": {
+              "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sandboxId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "generation": 1,
+              "state": "running",
+              "exitCode": null,
+              "signal": null,
+              "leaderTerminationConfirmed": false,
+              "descendantsMayRemain": true
+            },
+            "output": {
+              "encoding": "base64",
+              "chunks": [],
+              "decodedBytes": 0,
+              "pagesRead": 0,
+              "cursor": null,
+              "truncated": false,
+              "complete": false
+            }
+          }
+        }
+      }
+    }
+  ]
+}
