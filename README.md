@@ -34,7 +34,7 @@ started, err := reply.Decode()
 
 | Family | Methods |
 | --- | --- |
-| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` |
+| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (Unreleased) |
 | `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
@@ -306,3 +306,77 @@ path to write actual case hashes and a separate `.trace.json` of generated
 requests, replies, pages and outcomes. Additional local tests cover held-body
 cancellation, deadline distinctions, consumer pauses, input snapshots and early
 close. These tests do not establish deployed host/provider behavior.
+
+
+## Resource references and ranges (Unreleased)
+
+`Sandboxes.ReadResource` adds one read-only POST operation. These source changes
+are not a claim that a published tag contains it. It observes an exported host
+resource relative to the selected sandbox's current cwd; it does not start a
+process, grant access, change consent or establish a clean/private filesystem.
+The backend checks current owner, generation, host and export authority on each
+call. A reference is neither an access grant nor a content snapshot.
+
+```go
+sandboxes := client.Sandboxes("my-namespace")
+observed, err := sandboxes.ReadResource(ctx, sandboxID, dreamlake.ResourceInput{
+    Kind: "reference", Generation: new(int64(1)), Path: new("output/report.txt"),
+}, nil)
+if err != nil { return err }
+metadata, err := observed.Decode()
+if err != nil { return err }
+reply, err := sandboxes.ReadResource(ctx, sandboxID, dreamlake.ResourceInput{
+    Kind: "read", Reference: &metadata.Reference,
+    Offset: new(int64(0)), Length: new(int64(4096)),
+}, nil)
+if err != nil { return err }
+part, err := reply.Decode()
+if err != nil { return err }
+_ = part.BytesBase64 // unchanged base64; no guessed text encoding or file write
+```
+
+The two input branches are closed. JSON input must have exactly `kind`,
+`generation`, `path` or exactly `kind`, `reference`, `offset`, `length`; nested
+references require every documented field. Unknown, null and inapplicable
+fields are refused. Typed inputs use pointers where absence differs from an
+explicit zero or empty string. `ResourceInput.Validate(sandboxID)` checks the
+same values and matching sandbox identity without HTTP. Strings are not
+normalized, URL-decoded or treated as filesystem paths on the client.
+
+- Paths are relative UTF-8, at most 1024 bytes total and 255 bytes per component.
+  Empty string means cwd. Absolute/dot/empty components, backslashes and C0/C1
+  control characters refuse. Spaces, percent signs and ordinary Unicode remain.
+- Generation is 1..2^53−1; offset and size are 0..2^53−1; length is 1..131072.
+  Required zeroes must be present. Root IDs are 1–64 ASCII letters, digits,
+  underscore or hyphen; revision tokens remain exact 64 lowercase hex strings.
+- The request is validated and serialized before transport, using compact UTF-8
+  without Go's default HTML escaping. The body has a 4096-byte defensive bound;
+  valid closed inputs currently fit below it. Do not concurrently mutate inputs
+  during validation; changes after transport starts cannot change sent bytes.
+- Read replies contain the unchanged reference, offset, actual length and
+  base64 bytes. Partial tails and zero-byte EOF are valid. Directory reads and
+  beyond-size offsets are server refusals; the client never clamps a range.
+- `JSON` retains the raw object. `Decode` remains a permissive typed view, not a
+  new strict success-schema validator: missing fields stay zero/nil, unknown
+  fields are ignored and incompatible types return `ErrUnexpectedShape`.
+
+Seven additional fixed codes are preserved: `invalid_sandbox_resource_request`,
+`invalid_sandbox_resource_range`, `sandbox_resource_changed`,
+`sandbox_resources_unsupported`, `sandbox_resource_unavailable`,
+`sandbox_resource_deadline` and `sandbox_resource_budget`. Existing 403
+`sandbox_access_denied` still becomes `request_failed`; unknown codes remain
+redacted. These are observations, so the create/start replay advice does **not**
+apply. There is no public request ID or lookup, retry, polling, auto-refresh,
+consent fallback or alternative host selection. After a lost reply a remote
+read may have happened; an explicit later call is a new observation, not
+idempotent recovery. Context cancellation and the existing request timeout
+bound local HTTP work, not remote completion or a hard wall-clock cleanup bound.
+
+`testdata/sandbox-resources-v1.json` is the unchanged 155-case shared corpus
+(SHA-256 `3d3fd2d0226b7324aae92b2bfb31a7ed5eb868eeb2cee079f7ef15a8309818ae`).
+`TestResourcePortableCorpus` uses the public API and local HTTP to check exact
+POST/path/body/byte bounds, zero-request input refusals, responses and native
+error dialects. Native controls cover held-body cancellation, caller/request
+deadlines, snapshotting before dial, lost responses, redirects and ordinary
+response decoding. These are generated local fixtures, not installed-release
+or live host/provider qualification.
