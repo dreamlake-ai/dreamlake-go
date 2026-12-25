@@ -42,7 +42,7 @@ started, err := reply.Decode()
 
 | Family | Methods |
 | --- | --- |
-| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) |
+| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) `ListResources` (unreleased) |
 | `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (v0.5.0) `CloseStdin` (v0.5.0) `Run` (v0.5.0) |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
@@ -569,3 +569,84 @@ caller action. With known identity use existing observation or cancellation
 methods explicitly. Local limits/errors never prove remote completion or child
 cleanup and never terminate the remote process. These installed SDK APIs were
 tested with local generated HTTP fixtures, not a live host/provider.
+
+
+## Directory pages (unreleased source)
+
+`Sandboxes.ListResources` adds one read-only POST to the reviewed
+`/namespaces/:namespace/sandboxes/:sandboxId/resources/list` contract. This is
+source-only support, absent from the qualified public `v0.5.0` installation
+above. Local fixtures do not establish backend deployment, selected-host
+support or live provider qualification.
+
+```go
+sandboxes := client.Sandboxes("my-namespace")
+input := dreamlake.ResourceListInput{
+    Version: 1, Generation: 1, Path: "output", Cursor: nil,
+}
+reply, err := sandboxes.ListResources(ctx, sandboxID, input, nil)
+if err != nil { return err }
+page, err := reply.Decode()
+if err != nil { return err }
+if page.NextCursor != nil {
+    input.Cursor = page.NextCursor // keep the exact returned tuple
+    reply, err = sandboxes.ListResources(ctx, sandboxID, input, nil)
+    if err != nil { return err }
+    _ = reply.JSON() // another page; no automatic pagination
+}
+```
+
+Each invocation validates and serializes one page before the transport call.
+JSON input requires exactly `version`, `generation`, `path` and `cursor`;
+`cursor` is explicitly null for the first page. A non-null cursor requires all
+seven fields: `version`, `sandboxId`, `generation`, `path`, `rootId`,
+`rootRevision` and `hostCursor`. Unknown, missing, wrong-null and mistyped fields
+refuse before HTTP. `ResourceListInput.Validate(sandboxID)` also checks the
+selected sandbox/generation/path tuple. Direct structs use `Cursor: nil` for
+null and must set `Version: 1`; an empty path explicitly selects cwd.
+
+The existing relative resource path rules and safe-integer generation limits
+apply. The opaque host token matches ASCII
+`[0-9]{1,4}:[0-9]{13}:[a-f0-9]{64}`; no expiry or authority is inferred from its
+fields. List's typed `int64` JSON decoder refuses decimal/exponent spellings
+such as `1.0` and `1e0`. The six corresponding portable cases are explicit Go
+lexical projections, not skipped checks or server parser refusals. Other
+operations retain their existing numeric decoders.
+
+The nested cursor is copied before dispatch. Concurrent writes during this
+initial copy are unsupported Go data races; mutations after dispatch cannot
+change the sent body. Compact UTF-8 encoding avoids default HTML escaping.
+JSON encoding counts toward the list-only 8192-byte bound; accepted closed
+continuations fit below it, including escaped long paths. `ReadResource` keeps
+its separate 4096-byte bound.
+
+A normal page has at most 200 entries in UTF-8 byte order, unchanged by the
+client. Size and modification time retain null as pointers, unsupported kinds
+remain visible, and a null next cursor ends pagination. Names-based continuation
+does not detect every metadata/content change. The directory and cursor are
+neither access grants nor snapshots: the backend rechecks current authority and
+root identity on every page. Unsupported entries grant no symlink traversal.
+Obtain a fresh `ReadResource` reference before reading bytes; listing metadata
+cannot be used to fabricate a file revision.
+
+Three additional fixed error codes are preserved:
+`sandbox_resource_cursor_invalid`, `sandbox_resource_directory_changed` and
+`sandbox_resource_directory_too_large`. Unknown codes and the existing 403
+mapping retain their safe transport behavior. There is no retry, cursor reset,
+lookup, polling, consent fallback, process launch or alternative host selection.
+A later explicit null-cursor request is a new observation. Cancellation or a
+lost response may follow remote read work; neither proves remote cancellation.
+Existing local context/request deadlines and joined cleanup give no hard-wall
+or remote completion guarantee.
+
+`Response.JSON()` preserves the successful object bytes. Optional `Decode()`
+remains permissive: missing fields become zero/nil, unknown fields are ignored,
+and incompatible types (including whole-float spellings for `int64` response
+fields) return `ErrUnexpectedShape`. No stricter success validator is added.
+The unchanged 208-case corpus is stored at
+`testdata/sandbox-resource-list-v1.json` (SHA-256
+`68c09ff9f88b83ecce29bf05ccbc1559b75230980cc44dff7818be3df1d492ed`).
+Public local HTTP controls cover separate pages and fresh restart, exact compact
+bodies, zero-request refusals, input snapshots, context/request deadlines,
+partial-body loss, safe errors and deterministic early-abandon cleanup. Earlier
+corpora and public installation evidence are unchanged.

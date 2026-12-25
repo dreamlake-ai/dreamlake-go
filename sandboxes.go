@@ -1466,3 +1466,167 @@ func (in *ResourceInput) UnmarshalJSON(data []byte) error {
 	}
 	return store(o, in, value)
 }
+
+// ResourceDirectory identifies one observed exported directory. It is not an
+// access grant or a content snapshot; each page is reauthorized by the server.
+type ResourceDirectory struct {
+	Version      int64  `json:"version"`
+	SandboxID    string `json:"sandboxId"`
+	Generation   int64  `json:"generation"`
+	Path         string `json:"path"`
+	RootID       string `json:"rootId"`
+	RootRevision string `json:"rootRevision"`
+}
+
+// ResourceListCursor is an opaque continuation bound to the exact selected
+// sandbox, generation, path and server root. Its timestamp is not a local lease.
+type ResourceListCursor struct {
+	Version      int64  `json:"version"`
+	SandboxID    string `json:"sandboxId"`
+	Generation   int64  `json:"generation"`
+	Path         string `json:"path"`
+	RootID       string `json:"rootId"`
+	RootRevision string `json:"rootRevision"`
+	HostCursor   string `json:"hostCursor"`
+}
+
+// ResourceListInput selects one page. Cursor=nil explicitly sends null for the
+// first page; JSON decoding requires all four fields, including path and cursor.
+// Integer JSON fields use encoding/json's int64 grammar (not 1.0 or 1e0).
+type ResourceListInput struct {
+	Version    int64               `json:"version"`
+	Generation int64               `json:"generation"`
+	Path       string              `json:"path"`
+	Cursor     *ResourceListCursor `json:"cursor"`
+}
+
+// ResourceListEntry is directory metadata, not a file reference. Unsupported
+// entries do not grant symlink traversal. Nullable metadata stays nullable.
+type ResourceListEntry struct {
+	Name         string `json:"name"`
+	Kind         string `json:"kind"` // "file", "directory" or "unsupported"
+	Size         *int64 `json:"size"`
+	ModifiedAtMs *int64 `json:"modifiedAtMs"`
+}
+
+// ResourceListResult is the usual permissive typed response view. JSON retains
+// all original response bytes; Decode is not a new success-schema validator.
+// A normal page has at most 200 entries in UTF-8 byte order. NextCursor=nil ends
+// listing; callers explicitly request further pages without automatic retries.
+type ResourceListResult struct {
+	Directory  ResourceDirectory   `json:"directory"`
+	Entries    []ResourceListEntry `json:"entries"`
+	NextCursor *ResourceListCursor `json:"nextCursor"`
+}
+
+var resourceHostCursor = regexp.MustCompile(`^[0-9]{1,4}:[0-9]{13}:[a-f0-9]{64}$`)
+
+// Validate checks input syntax and selected identity, not host state or authority.
+func (in ResourceListInput) Validate(sandboxID string) error {
+	if err := checkRecordID(sandboxID, "sandboxId"); err != nil {
+		return err
+	}
+	if in.Version != 1 {
+		return refuse("resource list version must be 1")
+	}
+	if err := checkRange("generation", in.Generation, 1, maxSafeInteger); err != nil {
+		return err
+	}
+	if err := resourcePath(in.Path); err != nil {
+		return err
+	}
+	if c := in.Cursor; c != nil {
+		if c.Version != 1 || c.SandboxID != sandboxID || c.Generation != in.Generation || c.Path != in.Path {
+			return refuse("resource list cursor must match the selected version, sandbox, generation and path")
+		}
+		if !resourceRootID.MatchString(c.RootID) || !recordID.MatchString(c.RootRevision) || !resourceHostCursor.MatchString(c.HostCursor) {
+			return refuse("resource list cursor root or host token is invalid")
+		}
+	}
+	return nil
+}
+
+// listBody snapshots the caller's cursor and serializes before transport await.
+// Concurrent caller mutation during the call remains a caller data race.
+func (in ResourceListInput) listBody(sandboxID string) ([]byte, error) {
+	if in.Cursor != nil {
+		cursor := *in.Cursor
+		in.Cursor = &cursor
+	}
+	if err := in.Validate(sandboxID); err != nil {
+		return nil, err
+	}
+	b := strconv.AppendInt([]byte(`{"version":1,"generation":`), in.Generation, 10)
+	b = appendString(append(b, `,"path":`...), in.Path)
+	b = append(b, `,"cursor":`...)
+	if c := in.Cursor; c != nil {
+		b = appendString(append(b, `{"version":1,"sandboxId":`...), c.SandboxID)
+		b = strconv.AppendInt(append(b, `,"generation":`...), c.Generation, 10)
+		b = appendString(append(b, `,"path":`...), c.Path)
+		b = appendString(append(b, `,"rootId":`...), c.RootID)
+		b = appendString(append(b, `,"rootRevision":`...), c.RootRevision)
+		b = appendString(append(b, `,"hostCursor":`...), c.HostCursor)
+		b = append(b, '}')
+	} else {
+		b = append(b, "null"...)
+	}
+	b = append(b, '}')
+	if len(b) > 8192 {
+		return nil, refuse("resource list input must be at most 8192 UTF-8 bytes")
+	}
+	return b, nil
+}
+
+// ListResources makes one read-only POST for one directory page. It never
+// retries, resets a stale cursor, paginates or changes host/process state.
+// Cancellation ends observation, not proof of remote work cancellation.
+func (s *Sandboxes) ListResources(ctx context.Context, sandboxID string, input ResourceListInput, options *RequestOptions) (*Response[ResourceListResult], error) {
+	path, err := s.at(sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	body, err := input.listBody(sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	timeout, err := options.timeout(0)
+	if err != nil {
+		return nil, err
+	}
+	return send[ResourceListResult](ctx, s.client, request{method: "POST", path: path + "/resources/list", body: body, timeoutMs: timeout})
+}
+
+// UnmarshalJSON requires the closed input and nested cursor, retaining the old
+// value on refusal. It is input-only: response cursor decoding stays permissive.
+func (in *ResourceListInput) UnmarshalJSON(data []byte) error {
+	o := readObject(data, "resource list input", "version", "generation", "path", "cursor")
+	if o.err != nil {
+		return refuse("resource list input must be a valid closed object")
+	}
+	for _, key := range []string{"version", "generation", "path", "cursor"} {
+		raw, ok := o.fields[key]
+		if !ok || (key != "cursor" && bytes.Equal(bytes.TrimSpace(raw), []byte("null"))) {
+			return refuse("resource list input requires version, generation, path and nullable cursor")
+		}
+	}
+	if raw := o.fields["cursor"]; !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		keys := []string{"version", "sandboxId", "generation", "path", "rootId", "rootRevision", "hostCursor"}
+		c := readObject(raw, "resource list cursor", keys...)
+		if c.err != nil {
+			return refuse("resource list cursor must be a valid closed object")
+		}
+		for _, key := range keys {
+			value, ok := c.fields[key]
+			if !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+				return refuse("resource list cursor requires every non-null field")
+			}
+		}
+	}
+	type inputView ResourceListInput
+	var value inputView
+	if json.Unmarshal(data, &value) != nil {
+		return refuse("resource list input fields have invalid types")
+	}
+	*in = ResourceListInput(value)
+	return nil
+}
