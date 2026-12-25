@@ -1156,3 +1156,216 @@ func store[T any](o *object, to *T, value T) error {
 	*to = value
 	return nil
 }
+
+// ResourceReference is an observation of an exported host resource, not an
+// access grant or a filesystem snapshot. Revisions are opaque server tokens.
+// Size is required, including an explicit zero. Validate before reusing a
+// decoded reference; ReadResource does this automatically.
+type ResourceReference struct {
+	Version      int64  `json:"version"`
+	SandboxID    string `json:"sandboxId"`
+	Generation   int64  `json:"generation"`
+	Path         string `json:"path"`
+	RootID       string `json:"rootId"`
+	RootRevision string `json:"rootRevision"`
+	FileRevision string `json:"fileRevision"`
+	Kind         string `json:"kind"`
+	Size         *int64 `json:"size"`
+}
+
+// ResourceInput is a closed union. Kind "reference" requires Generation and
+// Path only; kind "read" requires Reference, Offset and Length only. Pointers
+// distinguish an absent field from an explicit empty path or zero offset.
+// JSON decoding and method validation reject unknown, null and
+// branch-inapplicable fields.
+type ResourceInput struct {
+	Kind       string             `json:"kind"`
+	Generation *int64             `json:"generation,omitempty"`
+	Path       *string            `json:"path,omitempty"`
+	Reference  *ResourceReference `json:"reference,omitempty"`
+	Offset     *int64             `json:"offset,omitempty"`
+	Length     *int64             `json:"length,omitempty"`
+}
+
+// ResourceResult is a typed view, not a success-schema validator. Reference
+// mode returns only Reference. Read mode also returns Offset, Length (actual
+// bytes, possibly zero at EOF) and BytesBase64, unchanged from the server.
+type ResourceResult struct {
+	Reference   ResourceReference `json:"reference"`
+	Offset      *int64            `json:"offset,omitempty"`
+	Length      *int64            `json:"length,omitempty"`
+	BytesBase64 *string           `json:"bytesBase64,omitempty"`
+}
+
+var resourceRootID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+func resourcePath(path string) error {
+	if !utf8.ValidString(path) || len(path) > 1024 || strings.ContainsFunc(path, func(r rune) bool {
+		return r == '\\' || r < 0x20 || r >= 0x7f && r <= 0x9f
+	}) {
+		return refuse("resource path must be safe UTF-8 relative text of at most 1024 bytes")
+	}
+	if path != "" {
+		for part := range strings.SplitSeq(path, "/") {
+			if part == "" || part == "." || part == ".." || len(part) > 255 {
+				return refuse("resource path components must be nonempty, at most 255 bytes and not dot segments")
+			}
+		}
+	}
+	return nil
+}
+
+// Validate checks the closed reference's values without contacting a server.
+// It does not establish current authority or that the resource is unchanged.
+func (r ResourceReference) Validate() error {
+	if r.Version != 1 {
+		return refuse("resource reference version must be 1")
+	}
+	if err := checkRecordID(r.SandboxID, "reference.sandboxId"); err != nil {
+		return err
+	}
+	if err := checkRange("reference.generation", r.Generation, 1, maxSafeInteger); err != nil {
+		return err
+	}
+	if err := resourcePath(r.Path); err != nil {
+		return err
+	}
+	if !resourceRootID.MatchString(r.RootID) {
+		return refuse("reference.rootId must be 1-64 letters, digits, '_' or '-'")
+	}
+	if !recordID.MatchString(r.RootRevision) || !recordID.MatchString(r.FileRevision) {
+		return refuse("resource revisions must be 64 lowercase hexadecimal characters")
+	}
+	if r.Kind != "file" && r.Kind != "directory" {
+		return refuse("reference.kind must be file or directory")
+	}
+	if r.Size == nil {
+		return refuse("reference.size is required")
+	}
+	return checkRange("reference.size", *r.Size, 0, maxSafeInteger)
+}
+
+// Validate checks the selected union branch and reference/route identity. It
+// does not refresh a stale reference or clamp a range to the observed size.
+func (in ResourceInput) Validate(sandboxID string) error {
+	if err := checkRecordID(sandboxID, "sandboxId"); err != nil {
+		return err
+	}
+	switch in.Kind {
+	case "reference":
+		if in.Generation == nil || in.Path == nil || in.Reference != nil || in.Offset != nil || in.Length != nil {
+			return refuse("reference input requires only kind, generation and path")
+		}
+		if err := checkRange("generation", *in.Generation, 1, maxSafeInteger); err != nil {
+			return err
+		}
+		return resourcePath(*in.Path)
+	case "read":
+		if in.Reference == nil || in.Offset == nil || in.Length == nil || in.Generation != nil || in.Path != nil {
+			return refuse("read input requires only kind, reference, offset and length")
+		}
+		if err := in.Reference.Validate(); err != nil {
+			return err
+		}
+		if in.Reference.SandboxID != sandboxID {
+			return refuse("reference.sandboxId must match the selected sandbox")
+		}
+		if err := checkRange("offset", *in.Offset, 0, maxSafeInteger); err != nil {
+			return err
+		}
+		return checkRange("length", *in.Length, 1, 131072)
+	default:
+		return refuse("resource kind must be reference or read")
+	}
+}
+
+// resourceBody serializes before dispatch, using the existing compact UTF-8
+// writer: no HTML or U+2028/U+2029 escaping that would inflate the byte bound.
+func (in ResourceInput) resourceBody(sandboxID string) ([]byte, error) {
+	if err := in.Validate(sandboxID); err != nil {
+		return nil, err
+	}
+	var b []byte
+	if in.Kind == "reference" {
+		b = strconv.AppendInt([]byte(`{"kind":"reference","generation":`), *in.Generation, 10)
+		b = appendString(append(b, `,"path":`...), *in.Path)
+	} else {
+		r := *in.Reference
+		b = appendString([]byte(`{"kind":"read","reference":{"version":1,"sandboxId":`), r.SandboxID)
+		b = strconv.AppendInt(append(b, `,"generation":`...), r.Generation, 10)
+		b = appendString(append(b, `,"path":`...), r.Path)
+		b = appendString(append(b, `,"rootId":`...), r.RootID)
+		b = appendString(append(b, `,"rootRevision":`...), r.RootRevision)
+		b = appendString(append(b, `,"fileRevision":`...), r.FileRevision)
+		b = appendString(append(b, `,"kind":`...), r.Kind)
+		b = strconv.AppendInt(append(b, `,"size":`...), *r.Size, 10)
+		b = strconv.AppendInt(append(b, `},"offset":`...), *in.Offset, 10)
+		b = strconv.AppendInt(append(b, `,"length":`...), *in.Length, 10)
+	}
+	b = append(b, '}')
+	if len(b) > 4096 {
+		return nil, refuse("resource input must be at most 4096 UTF-8 bytes")
+	}
+	return b, nil
+}
+
+// ReadResource makes one read-only POST for a reference or range. No request ID,
+// retry, polling, consent fallback or stale-reference refresh is exposed. A
+// transport failure can leave a remote observation without a returned result.
+// Cancellation ends the local request, not necessarily remote work.
+func (s *Sandboxes) ReadResource(ctx context.Context, sandboxID string, input ResourceInput, options *RequestOptions) (*Response[ResourceResult], error) {
+	path, err := s.at(sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	body, err := input.resourceBody(sandboxID)
+	if err != nil {
+		return nil, err
+	}
+	timeout, err := options.timeout(0)
+	if err != nil {
+		return nil, err
+	}
+	return send[ResourceResult](ctx, s.client, request{method: "POST", path: path + "/resources/read", body: body, timeoutMs: timeout})
+}
+
+// UnmarshalJSON checks the exact input grammar, preserving required zeroes.
+// Result.Decode remains the usual permissive typed response view; it does not
+// use this input decoder or impose a new strict success schema.
+func (in *ResourceInput) UnmarshalJSON(data []byte) error {
+	o := readObject(data, "resource input", "kind", "generation", "path", "reference", "offset", "length")
+	if o.err != nil {
+		return refuse("resource input must be a valid closed JSON object")
+	}
+	value := ResourceInput{
+		Kind:       text(o, "kind", "kind"),
+		Generation: read[int64](o, "generation", "generation", "an integer"),
+		Path:       read[string](o, "path", "path", "a string"),
+		Offset:     read[int64](o, "offset", "offset", "an integer"),
+		Length:     read[int64](o, "length", "length", "an integer"),
+	}
+	if raw, ok := o.fields["reference"]; ok && o.err == nil {
+		r := readObject(raw, "resource reference", "version", "sandboxId", "generation", "path", "rootId", "rootRevision", "fileRevision", "kind", "size")
+		if r.err != nil {
+			return refuse("resource reference must be a valid closed JSON object")
+		}
+		for _, key := range []string{"version", "sandboxId", "generation", "path", "rootId", "rootRevision", "fileRevision", "kind", "size"} {
+			if _, present := r.fields[key]; !present && r.err == nil {
+				r.err = refuse("reference.%s is required", key)
+			}
+		}
+		value.Reference = &ResourceReference{
+			Version:      whole[int64](r, "version", "reference.version"),
+			SandboxID:    text(r, "sandboxId", "reference.sandboxId"),
+			Generation:   whole[int64](r, "generation", "reference.generation"),
+			Path:         text(r, "path", "reference.path"),
+			RootID:       text(r, "rootId", "reference.rootId"),
+			RootRevision: text(r, "rootRevision", "reference.rootRevision"),
+			FileRevision: text(r, "fileRevision", "reference.fileRevision"),
+			Kind:         text(r, "kind", "reference.kind"),
+			Size:         read[int64](r, "size", "reference.size", "an integer"),
+		}
+		o.err = r.err
+	}
+	return store(o, in, value)
+}

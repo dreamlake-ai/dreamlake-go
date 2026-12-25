@@ -91,6 +91,13 @@ func unknownOutcome(caller, limited context.Context, err error) error {
 func knownCode(code string) bool {
 	switch code {
 	case "invalid_sandbox_request",
+		"invalid_sandbox_resource_request",
+		"invalid_sandbox_resource_range",
+		"sandbox_resource_changed",
+		"sandbox_resources_unsupported",
+		"sandbox_resource_unavailable",
+		"sandbox_resource_deadline",
+		"sandbox_resource_budget",
 		"namespace_not_found",
 		"process_not_found",
 		"request_id_conflict",
