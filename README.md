@@ -10,9 +10,10 @@ for sixteen wire operations. The `v0.5.0` release combines
 [pipe byte input and EOF](#pipe-input-v050), for eighteen, with
 [bounded `Run`](#bounded-run-v050) over existing start/log operations.
 `Run` adds no wire operation. These three methods are not part of `v0.4.0`.
-A fresh public `v0.5.0` installation is qualified with standard Go proxy and
-signed checksum verification; this is generated local evidence, not a live-host
-or provider test.
+The `v0.6.0` release adds [directory pages](#directory-pages-v060), for
+nineteen wire operations. A fresh public `v0.6.0` installation passed the
+LIST checks with standard Go proxy and signed checksum verification. These
+generated local checks are separate from live-host or provider qualification.
 
 `host-workspace` adds no isolation: a process runs on the enrolled host with
 that host's access.
@@ -42,7 +43,7 @@ started, err := reply.Decode()
 
 | Family | Methods |
 | --- | --- |
-| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) `ListResources` (unreleased) |
+| `client.Sandboxes(namespace)` | `Capabilities` `Create` `Get` `List` `Stop` `Delete` `ReadResource` (v0.4.0) `ListResources` (v0.6.0) |
 | `.Processes(sandboxID)` | `Start` `Get` `List` `Connect` `Logs` `Wait` `Cancel` `WriteTerminal` `ResizeTerminal` `WriteStdin` (v0.5.0) `CloseStdin` (v0.5.0) `Run` (v0.5.0) |
 
 Both families only hold identifiers. `SandboxReference` and `ProcessReference`
@@ -169,6 +170,21 @@ Runner bindings, automatic pagination outside
 
 ## Install and golden loop
 
+For the current release, use `go get github.com/dreamlake-ai/dreamlake-go@v0.6.0`
+with normal Go proxy and checksum verification enabled. Its fresh public
+installation matched all 24 module files to release source
+[`35dbc479`](https://github.com/dreamlake-ai/dreamlake-go/commit/35dbc47928167c2eb7b2680bf78ebdd2da9035d6)
+(tag object `381317ac4063c6dbd100dcad6e7e41364609b06f`). The installed LIST
+suite passed 234 distinct cases (208 portable and 26 native) in both normal
+and race modes; the modes are not additive. Each portable replay made 55 POSTs
+and refused 153 inputs locally, including six Go numeric-lexical projections.
+
+Earlier `v0.6.0` proxy/checksum 404 attempts remain closed. A fresh successor
+passed after those public records became available, with standard signed
+checksum verification and no source fallback. These checks used generated
+local HTTP fixtures; they did not rerun the historical stdin/Run checks below.
+The older release commands and results below are retained as historical evidence.
+
 The `v0.4.0` tag includes `ReadResource` and bounded log iteration. A fresh
 public-module installation passed on December 25, 2026, with standard Go proxy
 and checksum verification enabled. Its 174 resource cases passed under the race
@@ -186,7 +202,7 @@ a fresh successor passed after public proxy and checksum records became
 available. The earlier `v0.3.0` public installation remains unqualified after
 404 responses. Tag existence alone does not establish public availability.
 
-### v0.5.0: verified public installation and Gold Loop
+### v0.5.0: historical public installation and Gold Loop
 
 A fresh private consumer installed public `v0.5.0` on December 25, 2026, using
 the standard Go proxy and signed checksum database. All 22 module files matched
@@ -571,13 +587,15 @@ cleanup and never terminate the remote process. These installed SDK APIs were
 tested with local generated HTTP fixtures, not a live host/provider.
 
 
-## Directory pages (unreleased source)
+## Directory pages (v0.6.0)
 
 `Sandboxes.ListResources` adds one read-only POST to the reviewed
 `/namespaces/:namespace/sandboxes/:sandboxId/resources/list` contract. This is
-source-only support, absent from the qualified public `v0.5.0` installation
-above. Local fixtures do not establish backend deployment, selected-host
-support or live provider qualification.
+available in the qualified public `v0.6.0` installation and absent from
+`v0.5.0`. The installed LIST checks use local fixtures. Separate selected-host
+backend acceptance passed an 18-call generated-file loop (three READs and five
+LISTs, including stale-cursor refusal and cleanup); that loop did not use this
+Go SDK and is not live Go SDK or provider qualification.
 
 ```go
 sandboxes := client.Sandboxes("my-namespace")
