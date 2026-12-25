@@ -500,6 +500,13 @@ func (p *Processes) Start(ctx context.Context, input StartInput, options *Reques
 	return send[StartResult](ctx, p.client, request{method: "POST", path: p.base, body: body, timeoutMs: timeout})
 }
 
+// Run starts once and observes sequential logs within required local limits.
+// It sends no implicit EOF or cancellation and never retries a start. Existing
+// transport/context semantics apply; joined cleanup may outlast the deadline.
+func (p *Processes) Run(ctx context.Context, input StartInput, limits RunLimits, options *RequestOptions) (*RunResult, error) {
+	return run(ctx, p, input, limits, options)
+}
+
 // Get returns one process.
 func (p *Processes) Get(ctx context.Context, processID string, options *RequestOptions) (*Response[ProcessResult], error) {
 	path, err := p.at(processID)
